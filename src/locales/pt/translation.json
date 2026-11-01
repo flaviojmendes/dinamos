@@ -779,6 +779,10 @@
       "name": "🎯 Comece Aqui",
       "description": "Sua jornada de aprendizado passo a passo"
     },
+    "hamburgueria": {
+      "name": "🍔 Hamburgueria Dinamos",
+      "description": "Mundo isométrico: cada conceito como rotina de restaurante"
+    },
     "intro": {
       "name": "Introdução",
       "description": "Sobre o curso e motivação"

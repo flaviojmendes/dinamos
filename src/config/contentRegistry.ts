@@ -239,7 +239,7 @@ const SIMULATOR_PATHS: string[] = [
 ];
 
 // Tools and community destinations.
-const TOOL_PATHS: string[] = ['/editor', '/roadmap'];
+const TOOL_PATHS: string[] = ['/editor', '/roadmap', '/hamburgueria'];
 
 // Practice Arena: the merged designLab destinations (challenges hub, quizzes,
 // ranking, forum, profile, notifications). Registered so they are searchable in

@@ -69,6 +69,7 @@ function DesignLabRouteFallback() {
 import { trackEvent, trackPageView, initializeAnalytics, handleConsentChange } from './utils/analytics';
 const Preferences = React.lazy(() => import("./components/Preferences/Preferences"));
 const Roadmap = React.lazy(() => import("./components/Roadmap/Roadmap"));
+const BurgerWorld = React.lazy(() => import("./components/burgerWorld/BurgerWorld"));
 const ContentLayout = React.lazy(() => import("./components/Common/ContentLayout"));
 const ContentPage = React.lazy(() => import("./components/Common/ContentPage"));
 const MdxPage = React.lazy(() => import("./components/Common/MdxPage"));
@@ -150,6 +151,16 @@ const createMenuItems = (t: any): MenuItem[] => [
           d="M13 10V3L4 14h7v7l9-11h-7z"
         />
       </svg>
+    ),
+  },
+  {
+    path: "/hamburgueria",
+    name: t('menu.hamburgueria.name'),
+    description: t('menu.hamburgueria.description'),
+    icon: (
+      <span className="w-6 h-6 inline-flex items-center justify-center text-lg" aria-hidden>
+        🍔
+      </span>
     ),
   },
     {
@@ -1504,7 +1515,7 @@ export default function App() {
   const tierForMenuItem = (item: MenuItem): Tier =>
     item.external ? 'TOOLS' : getItem(item.path)?.tier ?? 'TOOLS';
   // Roadmap is pinned to the very top of the nav, above the tier groups.
-  const pinnedPaths = ['/roadmap'];
+  const pinnedPaths = ['/roadmap', '/hamburgueria'];
   const pinnedItems = pinnedPaths
     .map((p) => menuItems.find((it) => it.path === p))
     .filter((it): it is MenuItem => Boolean(it));
@@ -2155,6 +2166,14 @@ export default function App() {
                   <ContentPage>
                     <CDN />
                   </ContentPage>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hamburgueria"
+              element={
+                <ProtectedRoute>
+                  <BurgerWorld />
                 </ProtectedRoute>
               }
             />
