@@ -35,6 +35,7 @@ vi.mock('../courseReleaseData.js', async () => {
           title: 'Título revisado em português',
           body: '# Revisado\n\nExplicação revisada em português.',
           analogy: 'Nossa hamburgueria envia uma comanda para a cozinha.',
+          previousAnalogies: ['Nossa hamburgueria grita o pedido para a cozinha.'],
         },
       },
       'theory/analogy-only': {
@@ -128,6 +129,17 @@ describe('reviewed course content', () => {
     expect(courseBody('theory/example', 'pt', first)).toBe(first);
     const authored = '# CMS version\n\n<BurgerAnalogy text="Uma analogia editada." />\n\nTexto atualizado.';
     expect(courseBody('theory/example', 'pt', authored)).toBe(authored);
+  });
+
+  it('replaces an earlier released analogy but keeps a different authored one', () => {
+    const released = '# CMS version\n\n<BurgerAnalogy text={"Nossa hamburgueria grita o pedido para a cozinha."} />\n\nTexto.';
+    const body = courseBody('theory/example', 'pt', released);
+    expect(body).toContain('<BurgerAnalogy text={"Nossa hamburgueria envia uma comanda para a cozinha."} />');
+    expect(body).not.toContain('grita o pedido');
+    expect(body.match(/<BurgerAnalogy/g)).toHaveLength(1);
+    expect(courseBody('theory/example', 'pt', body)).toBe(body);
+    const fenced = '# Exemplo\n\n```mdx\n<BurgerAnalogy text={"Nossa hamburgueria grita o pedido para a cozinha."} />\n```';
+    expect(courseBody('theory/example', 'pt', fenced)).toContain('```mdx\n<BurgerAnalogy text={"Nossa hamburgueria grita o pedido para a cozinha."} />');
   });
 
   it('corrects explicitly reviewed previous releases while preserving unrelated edits', () => {

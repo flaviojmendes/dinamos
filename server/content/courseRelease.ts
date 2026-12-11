@@ -4,8 +4,18 @@ import lessons from './courseReleaseData.js';
 type Lang = 'en' | 'pt';
 export interface LessonRevision {
   path: string;
-  en: { sourceHash: string; sourceTitle: string | null; title: string | null; body?: string; previousBodyHashes?: string[]; analogy: string };
-  pt: { sourceHash: string; sourceTitle: string | null; title: string | null; body?: string; previousBodyHashes?: string[]; analogy: string };
+  en: LessonLanguageRevision;
+  pt: LessonLanguageRevision;
+}
+interface LessonLanguageRevision {
+  sourceHash: string;
+  sourceTitle: string | null;
+  title: string | null;
+  body?: string;
+  previousBodyHashes?: string[];
+  analogy: string;
+  /** Earlier reviewed analogies this one replaces; a different CMS-authored analogy is kept. */
+  previousAnalogies?: string[];
 }
 
 /** Ignore line-ending and surrounding whitespace differences in old CMS copies. */
@@ -46,6 +56,19 @@ export function insertBurgerAnalogy(body: string, analogy: string): string {
   return `${body.slice(0, position).trimEnd()}\n\n${section}\n\n${body.slice(position).trimStart()}`;
 }
 
+/** Swap an analogy released earlier, verbatim, for its reviewed replacement. */
+export function replacePreviousAnalogy(body: string, analogy: string, previous: readonly string[] = []): string {
+  if (!analogy || !previous.length) return body;
+  const prose = proseOutsideFences(body);
+  for (const old of previous) {
+    if (old === analogy) continue;
+    const section = `<BurgerAnalogy text={${JSON.stringify(old)}} />`;
+    const at = prose.indexOf(section);
+    if (at >= 0) return `${body.slice(0, at)}<BurgerAnalogy text={${JSON.stringify(analogy)}} />${body.slice(at + section.length)}`;
+  }
+  return body;
+}
+
 /** Apply reviewed corrections only to their original text; preserve later CMS edits. */
 export function courseBody(slug: string, lang: Lang, body: string | null): string {
   const revision = lessons[slug]?.[lang];
@@ -53,7 +76,7 @@ export function courseBody(slug: string, lang: Lang, body: string | null): strin
   const hash = courseBodyHash(body);
   const reviewedSource = hash === revision.sourceHash || revision.previousBodyHashes?.includes(hash);
   const corrected = reviewedSource ? revision.body ?? body : body;
-  return insertBurgerAnalogy(corrected, revision.analogy);
+  return insertBurgerAnalogy(replacePreviousAnalogy(corrected, revision.analogy, revision.previousAnalogies), revision.analogy);
 }
 
 export function applyCourseRelease<T extends {
