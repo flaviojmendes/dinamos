@@ -2106,13 +2106,18 @@ export const talao: ScenarioDef = {
           }
           if (patience(w, a, 24, dt) && a.data.waited > 34) {
             a.data.left = true;
-            a.say(L('Meu pedido sumiu!', 'My order vanished!'), 2.2);
+            const resent = mode !== 'no-maximo-uma';
+            a.say(resent ? L('Está demorando demais, vou embora!', 'This is taking too long, I’m off!') : L('Meu pedido sumiu!', 'My order vanished!'), 2.2);
             lostOrders++;
             s.out(a);
             if (!seen.has(n)) w.narrate(
               'gave-up',
-              L(`O cliente do talão nº ${n} desistiu: a cozinha nunca recebeu o pedido dele.`, `The customer with slip #${n} gave up: the kitchen never received the order.`),
-              L('Mensagem perdida sem reenvio: o efeito nunca acontece e o cliente vê o erro.', 'Message lost with no resend: the effect never happens and the client sees the failure.'),
+              resent
+                ? L(`O cliente do talão nº ${n} cansou de esperar e foi embora: a via dele ainda estava a caminho da chapa, numa nova viagem.`, `The customer with slip #${n} got tired of waiting and left: his slip was still on its way to the grill, on another trip.`)
+                : L(`O cliente do talão nº ${n} desistiu: a cozinha nunca recebeu o pedido dele.`, `The customer with slip #${n} gave up: the kitchen never received the order.`),
+              resent
+                ? L('“Pelo menos uma vez” garante que a mensagem chega, não que chega a tempo: cada reenvio soma espera, e um cliente com timeout pode desistir antes.', 'At-least-once guarantees the message arrives, not that it arrives in time: every resend adds waiting, and a client with a timeout may give up first.')
+                : L('Mensagem perdida sem reenvio: o efeito nunca acontece e o cliente vê o erro.', 'Message lost with no resend: the effect never happens and the client sees the failure.'),
               'bad',
               8,
             );

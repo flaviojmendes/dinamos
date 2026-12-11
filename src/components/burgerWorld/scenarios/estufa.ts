@@ -1,5 +1,5 @@
 import type { Prop, ScenarioDef, Ticket, Vec } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import { COLORS, counterRow, customerLook, patience, shop, staff } from '../engine/kit';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
 
@@ -1140,8 +1140,8 @@ export const foodTrucks: ScenarioDef = {
               w.narrate(
                 'purge-' + t.i,
                 L(
-                  `A moto chegou ao ${t.name.pt} com o aviso do combo novo: o atendente jogou fora ${old} combo(s) antigo(s), reabasteceu e reescreveu a lousa.`,
-                  `The motorbike reached the ${t.name.en} with the new-combo notice: the attendant threw away ${old} old combo(s), restocked and rewrote the chalkboard.`,
+                  `A moto chegou ao ${t.name.pt} com o aviso do combo novo: o atendente ${old ? `jogou fora ${qty(old, 'combo antigo', 'combos antigos')}, ` : ''}reabasteceu e reescreveu a lousa.`,
+                  `The motorbike reached the ${t.name.en} with the new-combo notice: the attendant ${old ? `threw away ${qty(old, 'old combo', 'old combos')}, ` : ''}restocked and rewrote the chalkboard.`,
                 ),
                 L(
                   'Purge / invalidação: a origem manda a borda descartar a versão antiga; a partir daí a borda serve a versão nova. Sem purge, a borda só se atualizaria quando o TTL vencesse.',

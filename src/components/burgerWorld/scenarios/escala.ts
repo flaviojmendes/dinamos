@@ -1,5 +1,5 @@
 import type { CarryKind, Prop, ScenarioDef, Ticket, Vec } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import { COLORS, counterRow, customerLook, patience, shop, staff } from '../engine/kit';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
 import type { World } from '../engine/world';
@@ -2807,8 +2807,8 @@ export const lote: ScenarioDef = {
       id: 'lote-continuo',
       label: L('Lote contínuo', 'Continuous batch'),
       kitchen: L(
-        'A prensa tem tampinhas individuais: assim que uma carne fica pronta, o chapeiro abre só aquele lugar, tira e já coloca outra, sem esperar as demais.',
-        'The press has individual little lids: as soon as a patty is done, the cook opens just that spot, takes it out and drops in another, without waiting for the rest.',
+        'O chapeiro deixa a tampa levantada e usa a prensa como uma chapa aberta comum, com um tempo para cada carne. Assim que uma fica pronta, ele tira só aquela e já coloca a próxima no lugar, sem esperar as demais.',
+        'The cook leaves the lid up and works the press like an ordinary open flat-top, timing each patty on its own. As soon as one is done he takes just that one off and drops the next in its spot, without waiting for the rest.',
       ),
       system: L(
         'Continuous batching (escalonamento por iteração): requisições entram e saem do lote a cada passo. O acelerador fica sempre cheio e cada requisição só espera o próprio trabalho.',
@@ -2971,7 +2971,7 @@ export const lote: ScenarioDef = {
         ? L('A prensa enorme fecha para uma carne só: os outros 7 lugares ficam vazios a cada ciclo.', 'The huge press closes on a single patty: the other 7 spots stay empty every cycle.')
         : mode === 'lote-fixo'
           ? L('A prensa só fecha cheia ou quando a ampulheta ao lado acaba. Fechada, só abre quando a carne mais grossa estiver pronta.', 'The press only closes when full or when the hourglass next to it runs out. Once closed, it only opens when the thickest patty is done.')
-          : L('Cada lugar da prensa tem a sua tampinha: entra carne, sai carne, o tempo todo.', 'Every spot of the press has its own little lid: patties go in and come out all the time.'),
+          : L('Tampa levantada, chapa aberta: entra carne, sai carne, o tempo todo.', 'Lid up, open flat-top: patties go on and come off all the time.'),
       L('A prensa é a GPU; cada carne é uma requisição de inferência; a espessura é o número de tokens a gerar.', 'The press is the GPU; each patty is an inference request; thickness is the number of tokens to generate.'),
     );
 
@@ -3050,7 +3050,7 @@ export const lote: ScenarioDef = {
             } else if (loaded > 0 && loaded < 4 && w.t - fillStart > 3) {
               w.narrate(
                 'fixed-wait',
-                L(`Só ${loaded} carne(s) na prensa e a tampa aberta: o chapeiro espera encher ou a ampulheta acabar. O primeiro cliente fica esperando os outros.`, `Only ${loaded} patty(ies) in the press with the lid open: the cook waits for it to fill or for the hourglass. The first customer waits for the others.`),
+                L(`Só ${qty(loaded, 'carne', 'carnes')} na prensa e a tampa aberta: o chapeiro espera encher ou a ampulheta acabar. O primeiro cliente fica esperando os outros.`, `Only ${qty(loaded, 'patty', 'patties')} in the press with the lid open: the cook waits for it to fill or for the hourglass. The first customer waits for the others.`),
                 L('O custo do batching estático: a primeira requisição do lote paga o tempo de formação do lote.', 'The cost of static batching: the batch’s first request pays for batch formation time.'),
                 'warn',
                 18,
@@ -3072,7 +3072,7 @@ export const lote: ScenarioDef = {
           if (doneIdx().length && countOf(pm) >= 3) {
             w.narrate(
               'continuous',
-              L('Uma carne ficou pronta: o chapeiro abriu só aquela tampinha, tirou e já pôs a próxima, sem mexer nas outras.', 'A patty is done: the cook opened just that little lid, took it out and dropped in the next one, leaving the others alone.'),
+              L('Uma carne ficou pronta: o chapeiro tirou só aquela e já pôs a próxima no lugar, sem mexer nas outras.', 'A patty is done: the cook took just that one off and dropped the next in its spot, leaving the others alone.'),
               L('Continuous batching: a cada passo, requisições terminadas saem e novas entram. Alta utilização e baixa espera ao mesmo tempo.', 'Continuous batching: at every step finished requests leave and new ones join. High utilisation and low waiting at the same time.'),
               'good',
               20,

@@ -419,12 +419,12 @@ export const cochicho: ScenarioDef = {
       'intro',
       gossip
         ? L(
-            'Nove bancadas, nenhuma reunião. Na Dinamos as novidades correm de boca em boca: quem sabe, cochicha para um colega qualquer.',
-            'Nine stations, no meetings. At Dinamos news travels by word of mouth: whoever knows whispers it to a random colleague.',
+            'Nove bancadas (uma vazia: o cozinheiro está no intervalo), nenhuma reunião. Na Dinamos as novidades correm de boca em boca: quem sabe, cochicha para um colega qualquer.',
+            'Nine stations (one empty: its cook is on break), no meetings. At Dinamos news travels by word of mouth: whoever knows whispers it to a random colleague.',
           )
         : L(
-            'Nove bancadas e uma regra: toda novidade passa pelo gerente, que avisa cada cozinheiro pessoalmente.',
-            'Nine stations and one rule: every piece of news goes through the manager, who tells each cook in person.',
+            'Nove bancadas (uma vazia: o cozinheiro está no intervalo) e uma regra: toda novidade passa pelo gerente, que avisa cada cozinheiro pessoalmente.',
+            'Nine stations (one empty: its cook is on break) and one rule: every piece of news goes through the manager, who tells each cook in person.',
           ),
       gossip
         ? L('Cada cozinheiro é um nó; não há coordenador central. A informação se espalha como uma epidemia.', 'Each cook is a node; there is no central coordinator. Information spreads like an epidemic.')
@@ -501,16 +501,17 @@ export const cochicho: ScenarioDef = {
                 w.narrate(
                   'stale',
                   L(
-                    `${nameOf(c).pt} ainda não sabia da novidade: “${newsOf(latest).wrong.pt}” Lanche refeito.`,
-                    `${nameOf(c).en} hadn’t heard the news yet: “${newsOf(latest).wrong.en}” Burger redone.`,
+                    `${nameOf(c).pt} ainda não sabia da novidade: “${newsOf(latest).wrong.pt}” O lanche voltou com o motivo e foi refeito; esse, pelo menos, agora sabe.`,
+                    `${nameOf(c).en} hadn’t heard the news yet: “${newsOf(latest).wrong.en}” The burger came back with the reason and was redone; at least this cook knows now.`,
                   ),
                   L(
-                    'Nó com estado desatualizado responde com dado velho. Enquanto a disseminação não termina, o sistema fica temporariamente inconsistente (consistência eventual).',
-                    'A node with stale state answers with old data. Until dissemination finishes, the system is temporarily inconsistent (eventual consistency).',
+                    'Nó com estado desatualizado responde com dado velho. Enquanto a disseminação não termina, o sistema fica temporariamente inconsistente (consistência eventual). O erro corrige só aquele nó, como um read repair.',
+                    'A node with stale state answers with old data. Until dissemination finishes, the system is temporarily inconsistent (eventual consistency). The error fixes only that node, like a read repair.',
                   ),
                   'bad',
                   9,
                 );
+                learn(c, latest);
               }
               c.data.stale = false;
             }
@@ -633,7 +634,7 @@ export const cochicho: ScenarioDef = {
 
         const p = present().length;
         const k = informed();
-        w.stat('know', L('Sabem a última novidade', 'Know the latest news'), latest ? `${k}/${p}` : '—', latest && k >= p ? 'good' : 'warn');
+        w.stat('know', L('No turno, sabem a novidade', 'On shift and know the news'), latest ? `${k}/${p}` : '—', latest && k >= p ? 'good' : 'warn');
         w.stat('curve', L('Curva (a cada 3 s)', 'Curve (every 3 s)'), curve.length ? curve.join(' · ') : '—');
         w.stat('time', L('Tempo até todos saberem', 'Time until all knew'), lastDone || '…', lastDone ? 'good' : undefined);
         w.stat('redo', L('Lanches refeitos', 'Burgers redone'), redone, redone ? 'bad' : undefined);

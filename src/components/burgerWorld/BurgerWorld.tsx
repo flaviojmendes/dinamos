@@ -7,6 +7,7 @@ import { tr } from './engine/types';
 import { GROUPS, SCENARIOS, getScenario } from './scenarios';
 import { IsoStage, type IsoStageHandle, type StageSnapshot } from './IsoStage';
 import { LESSON_SCENES, SIMULATOR_ROUTES } from './coverage';
+import { conceptLabel } from './engine/glossary';
 import { restaurantConcepts } from '../restaurant/learningModel';
 
 const copy = {
@@ -20,7 +21,7 @@ const copy = {
     pause: 'Pausar',
     restart: 'Reabrir a loja',
     speed: 'Velocidade',
-    actions: 'Na cozinha',
+    actions: 'Provoque',
     kitchen: '🍔 Na Hamburgueria',
     system: '⚙️ No Sistema Distribuído',
     floorPlan: 'Esta planta',
@@ -32,6 +33,8 @@ const copy = {
     concepts: 'Conceitos',
     reduced: 'Movimento reduzido ativo: a cena começa pausada.',
     hint: 'Passe o mouse sobre uma pessoa para ver quem ela é.',
+    caption: 'Última cena',
+    start: 'Dê play e observe: a narração aparece aqui.',
     pick: 'Escolha a planta',
   },
   en: {
@@ -44,7 +47,7 @@ const copy = {
     pause: 'Pause',
     restart: 'Reopen the shop',
     speed: 'Speed',
-    actions: 'In the kitchen',
+    actions: 'Make it happen',
     kitchen: '🍔 In the Burger Joint',
     system: '⚙️ In the Distributed System',
     floorPlan: 'This floor plan',
@@ -56,6 +59,8 @@ const copy = {
     concepts: 'Concepts',
     reduced: 'Reduced motion is on: the scene starts paused.',
     hint: 'Hover over a person to see who they are.',
+    caption: 'Latest event',
+    start: 'Press play and watch: the narration shows up here.',
     pick: 'Choose a floor plan',
   },
 } as const;
@@ -216,7 +221,7 @@ export default function BurgerWorld() {
           </div>
 
           <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-900 dark:border-tactical-border">
-            <div className="aspect-[16/10] max-h-[680px] w-full">
+            <div className="aspect-[4/3] max-h-[680px] w-full sm:aspect-[16/10]">
               <IsoStage
                 ref={stage}
                 scenario={scenario}
@@ -231,7 +236,7 @@ export default function BurgerWorld() {
               />
             </div>
             {snap.stats.length > 0 && (
-              <ul className="pointer-events-none absolute left-2 top-2 flex max-w-[70%] flex-wrap gap-1.5">
+              <ul className="pointer-events-none flex flex-wrap gap-1.5 px-2 pt-2 sm:absolute sm:left-2 sm:top-2 sm:max-w-[70%] sm:p-0">
                 {snap.stats.map(([k, s]) => (
                   <li
                     key={k}
@@ -240,12 +245,26 @@ export default function BurgerWorld() {
                     }`}
                   >
                     <span className="text-slate-300">{tr(s.label, lang)}: </span>
-                    {s.value}
+                    {typeof s.value === 'object' ? tr(s.value, lang) : s.value}
                   </li>
                 ))}
               </ul>
             )}
             <div className="absolute right-2 top-2 rounded-md bg-slate-950/75 px-2 py-1 font-mono text-[11px] text-slate-200">{fmtTime(snap.t)}</div>
+            {/* Latest event as a caption on the scene, so the story stays next to the action. */}
+            <div aria-hidden className="pointer-events-none flex justify-center p-2 sm:absolute sm:inset-x-14 sm:bottom-2 sm:p-0">
+              <div
+                key={latest?.id ?? 'start'}
+                className={`max-w-3xl rounded-lg border-l-4 bg-slate-950/85 px-3 py-2 shadow-lg backdrop-blur motion-safe:animate-caption-in ${
+                  latest ? toneBorder[latest.tone] : 'border-l-slate-500'
+                }`}
+              >
+                <p className="text-[13px] font-semibold leading-snug text-slate-50 sm:text-sm">
+                  {latest ? tr(latest.kitchen, lang) : paused ? c.start : c.waiting}
+                </p>
+                {latest && <p className="mt-0.5 hidden text-xs leading-snug text-slate-300 md:block">⚙️ {tr(latest.system, lang)}</p>}
+              </div>
+            </div>
           </div>
 
           {/* Controls */}
@@ -322,20 +341,22 @@ export default function BurgerWorld() {
 
           {/* Dual translation panel */}
           <section aria-live="polite" className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-tactical-border dark:bg-tactical-surface">
-            <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-sm font-bold text-slate-900 dark:border-tactical-border dark:bg-tactical-raised dark:text-tactical-text">
+            <div className="hidden grid-cols-2 border-b border-slate-200 bg-slate-50 text-sm font-bold text-slate-900 dark:border-tactical-border dark:bg-tactical-raised dark:text-tactical-text sm:grid">
               <div className="px-4 py-2.5">{c.kitchen}</div>
               <div className="border-l border-slate-200 px-4 py-2.5 dark:border-tactical-border">{c.system}</div>
             </div>
-            <div className="grid grid-cols-2 border-b border-slate-200 text-[13px] dark:border-tactical-border">
+            <div className="grid border-b border-slate-200 text-[13px] dark:border-tactical-border sm:grid-cols-2">
               <div className="px-4 py-3">
+                <div className="mb-1 text-sm font-bold text-slate-900 dark:text-tactical-text sm:hidden">{c.kitchen}</div>
                 <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-tactical-label">
                   {c.floorPlan} · {tr(mode.label, lang)}
                 </div>
                 <p className="text-slate-700 dark:text-slate-200">{tr(mode.kitchen, lang)}</p>
               </div>
-              <div className="border-l border-slate-200 px-4 py-3 dark:border-tactical-border">
+              <div className="border-t border-slate-200 px-4 py-3 dark:border-tactical-border sm:border-l sm:border-t-0">
+                <div className="mb-1 text-sm font-bold text-slate-900 dark:text-tactical-text sm:hidden">{c.system}</div>
                 <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-tactical-label">
-                  {c.concepts} · {scenario.concepts.join(' · ')}
+                  {c.concepts} · {scenario.concepts.map((term) => conceptLabel(term, lang)).join(' · ')}
                 </div>
                 <p className="text-slate-700 dark:text-slate-200">{tr(mode.system, lang)}</p>
               </div>
@@ -348,13 +369,13 @@ export default function BurgerWorld() {
                 {[latest, ...older.slice(0, 4)].map((b, i) => (
                   <li
                     key={b.id}
-                    className={`grid grid-cols-2 rounded-md border-l-4 ${toneBorder[b.tone]} ${i === 0 ? 'bg-slate-50 dark:bg-tactical-raised' : 'opacity-70'}`}
+                    className={`grid rounded-md border-l-4 sm:grid-cols-2 ${toneBorder[b.tone]} ${i === 0 ? 'bg-slate-50 dark:bg-tactical-raised' : 'opacity-70'}`}
                   >
                     <p className={`px-3 py-2 text-[13px] leading-snug ${i === 0 ? 'font-semibold ' + toneText[b.tone] : 'text-slate-600 dark:text-slate-300'}`}>
                       <span className="mr-1.5 font-mono text-[10px] text-slate-400">{fmtTime(b.t)}</span>
                       {tr(b.kitchen, lang)}
                     </p>
-                    <p className={`border-l border-slate-200 px-3 py-2 text-[13px] leading-snug dark:border-tactical-border ${i === 0 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'}`}>
+                    <p className={`px-3 pb-2 text-[13px] leading-snug dark:border-tactical-border sm:border-l sm:border-slate-200 sm:py-2 ${i === 0 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'}`}>
                       {tr(b.system, lang)}
                     </p>
                   </li>

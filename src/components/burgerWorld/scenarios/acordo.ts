@@ -1,5 +1,5 @@
 import type { Prop, ScenarioDef, Ticket, Vec } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import { COLORS, counterRow, customerLook, patience, shop, staff } from '../engine/kit';
 import type { World } from '../engine/world';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
@@ -571,7 +571,7 @@ export const chefeDePasse: ScenarioDef = {
               if (live < 3)
                 w.narrate(
                   'no-major',
-                  L(`${c.name} só conseguiu ${n} aceno(s): com ${live} cozinheiros na cozinha ninguém chega a 3. A sineta continua muda e os pratos esfriam no passe.`, `${c.name} only got ${n} nod(s): with ${live} cooks in the kitchen nobody reaches 3. The bell stays silent and plates cool on the pass.`),
+                  L(`${c.name} só conseguiu ${qty(n, 'aceno', 'acenos')}: com ${live} cozinheiros na cozinha ninguém chega a 3. A sineta continua muda e os pratos esfriam no passe.`, `${c.name} only got ${qty(n, 'nod', 'nods')}: with ${live} cooks in the kitchen nobody reaches 3. The bell stays silent and plates cool on the pass.`),
                   L('Sem quórum de maioria não há líder: o cluster prefere ficar indisponível a arriscar dois líderes (consistência acima de disponibilidade).', 'Without a majority quorum there is no leader: the cluster prefers being unavailable to risking two leaders (consistency over availability).'),
                   'bad',
                   10,
@@ -666,7 +666,7 @@ export const chefeDePasse: ScenarioDef = {
         const live = present().length;
         w.stat('term', L('Turno no quadro', 'Round on the board'), top);
         w.stat('chef', L('Chefe de Passe', 'Pass chef'), sitting ? sitting.name : '—', sitting ? 'good' : 'bad');
-        w.stat('live', L('Cozinheiros na cozinha', 'Cooks in the kitchen'), `${live} de 5`, live < 3 ? 'bad' : live < 5 ? 'warn' : 'good');
+        w.stat('live', L('Cozinheiros na cozinha', 'Cooks in the kitchen'), L(`${live} de 5`, `${live} of 5`), live < 3 ? 'bad' : live < 5 ? 'warn' : 'good');
         w.stat('plates', L('Pratos parados no passe', 'Plates waiting at the pass'), waiting, waiting >= 5 ? 'warn' : undefined);
         w.stat('served', L('Clientes servidos', 'Customers served'), served, 'good');
         w.stat('gave', L('Desistiram', 'Gave up'), gaveUp, gaveUp ? 'bad' : undefined);
@@ -915,8 +915,8 @@ export const duasFiliais: ScenarioDef = {
         w.narrate(
           'oversold',
           L(
-            `O telefone voltou e as lojas somaram as vendas: ${total} especiais vendidos para um lote de ${BATCH}. Furo de ${excess}! ${inStore ? `${inStore} cliente(s) ainda na mesa recebem um vale-lanche e um pedido de desculpas` : 'Os clientes já foram embora: o gerente vai ligar pedindo desculpas'}.`,
-            `The phone is back and the stores added up their sales: ${total} specials sold from a batch of ${BATCH}. Short by ${excess}! ${inStore ? `${inStore} customer(s) still at the table get a meal voucher and an apology` : 'Those customers already left: the manager will call to apologise'}.`,
+            `As lojas somaram as vendas: ${total} especiais vendidos para um lote de ${BATCH} carnes. ${excess === 1 ? 'Um especial foi vendido' : `${excess} especiais foram vendidos`} depois que a câmara já estava vazia. ${inStore ? `${qty(inStore, 'Cliente na mesa recebe', 'Clientes na mesa recebem')} o clássico, a diferença de volta e um vale-lanche` : 'Esses clientes já foram embora: o gerente vai ligar, devolver a diferença e pedir desculpas'}.`,
+            `The stores added up their sales: ${total} specials sold from a batch of ${BATCH} patties. ${excess === 1 ? 'One special was sold' : `${excess} specials were sold`} after the cooler was already empty. ${inStore ? `${qty(inStore, 'The customer at the table gets', 'The customers at the tables get')} the classic, the difference back and a meal voucher` : 'Those customers already left: the manager will call, refund the difference and apologise'}.`,
           ),
           L(
             'Reconciliação após a partição (ou da replicação assíncrona): as escritas aceitas dos dois lados violaram o invariante (estoque ≥ 0). Sistemas AP precisam de compensação no nível do negócio — reembolso, cupom, pedido de desculpas.',
@@ -1195,7 +1195,7 @@ export const duasFiliais: ScenarioDef = {
               b.mgr.now(
                 go(P(b.aisle, 2.55), spot),
                 run(() => {
-                  b.mgr.say(L('Desculpe! Vendemos mais especiais do que o lote tinha. Fica um vale-lanche.', 'Sorry! We sold more specials than the batch had. Here’s a meal voucher.'), 2.2);
+                  b.mgr.say(L('Desculpe, o especial acabou antes do seu! Vai o clássico, a diferença de volta e um vale.', 'Sorry, the special ran out before yours! Here’s the classic, the difference back and a voucher.'), 2.2);
                   b.mgr.drop();
                   c.hold('card', COLORS.mustard);
                   c.think('🎟️', 1.6);
@@ -1253,8 +1253,10 @@ export const duasFiliais: ScenarioDef = {
             10,
           );
         }
-        const real = BATCH - total;
-        w.stat('real', L('Lote de verdade', 'Real batch left'), real, real < 0 ? 'bad' : real === 0 ? 'warn' : 'good');
+        const real = Math.max(0, BATCH - total);
+        const short = Math.max(0, total - BATCH);
+        w.stat('real', L('Carnes do lote na câmara', 'Batch patties in the cooler'), real, short ? 'bad' : real === 0 ? 'warn' : 'good');
+        if (short) w.stat('short', L('Vendidos sem carne', 'Sold with no patty left'), short, 'bad');
         w.stat('boards', L('Lousas (Norte · Sul)', 'Boards (North · South)'), `${N.board} · ${S.board}`, N.board !== S.board ? 'warn' : undefined);
         w.stat('specials', L('Especiais vendidos', 'Specials sold'), specials, 'good');
         w.stat('wait', L('Espera do especial no balcão', 'Special wait at the counter'), specials ? `${(waitSum / specials).toFixed(1)} s` : '—');
@@ -2025,8 +2027,8 @@ export const tresCadernos: ScenarioDef = {
           bakerBusy = false;
           w.narrate(
             'new-cake',
-            L(`A padeira pôs um bolo novo na vitrine e registrou “nº ${e.v}: livre” em ${W} livro(s).`, `The baker put a new cake on display and wrote “no. ${e.v}: free” in ${W} notebook(s).`),
-            L(`Escrita com quórum W = ${W}: confirmada quando ${W} réplica(s) gravam a nova versão. As demais ficam para trás até um read repair ou nova escrita.`, `Write with quorum W = ${W}: acknowledged once ${W} replica(s) store the new version. The others lag until a read repair or a new write.`),
+            L(`A padeira pôs um bolo novo na vitrine e registrou “nº ${e.v}: livre” em ${qty(W, 'livro', 'livros')}.`, `The baker put a new cake on display and wrote “no. ${e.v}: free” in ${qty(W, 'notebook', 'notebooks')}.`),
+            L(`Escrita com quórum W = ${W}: confirmada quando ${qty(W, 'réplica grava', 'réplicas gravam')} a nova versão. As demais ficam para trás até um read repair ou nova escrita.`, `Write with quorum W = ${W}: acknowledged once ${qty(W, 'replica stores', 'replicas store')} the new version. The others lag until a read repair or a new write.`),
             'info',
             14,
           );
@@ -2036,7 +2038,7 @@ export const tresCadernos: ScenarioDef = {
 
     w.narrate(
       'intro',
-      L(`Três balcões, três livros de reserva e um só bolo de aniversário. Regra da casa: reservar exige ${W} assinatura(s); consultar exige olhar ${R} livro(s).`, `Three counters, three booking notebooks and one birthday cake. House rule: booking needs ${W} signature(s); checking means looking at ${R} notebook(s).`),
+      L(`Três balcões, três livros de reserva e um só bolo de aniversário. Regra da casa: reservar exige ${qty(W, 'assinatura', 'assinaturas')}; consultar exige olhar ${qty(R, 'livro', 'livros')}.`, `Three counters, three booking notebooks and one birthday cake. House rule: booking needs ${qty(W, 'signature', 'signatures')}; checking means looking at ${qty(R, 'notebook', 'notebooks')}.`),
       L(`N = 3 réplicas, quórum de escrita W = ${W}, quórum de leitura R = ${R} (${W + R > 3 ? 'W + R > N: leituras sempre veem a última escrita' : 'W + R ≤ N: leituras podem perder a última escrita'}).`, `N = 3 replicas, write quorum W = ${W}, read quorum R = ${R} (${W + R > 3 ? 'W + R > N: reads always see the latest write' : 'W + R ≤ N: reads may miss the latest write'}).`),
     );
 
@@ -2083,7 +2085,7 @@ export const tresCadernos: ScenarioDef = {
               w.narrate(
                 'reopen',
                 behind > 0
-                  ? L(`O Balcão 3 reabriu com o livro parado na nº ${d.v}, ${behind} reserva(s) atrás. Ele só se atualiza quando um cliente traz um número maior ou uma nova reserva passa por ele.`, `Counter 3 reopened with its notebook stuck at no. ${d.v}, ${behind} booking(s) behind. It only catches up when a customer brings a higher number or a new booking passes through it.`)
+                  ? L(`O Balcão 3 reabriu com o livro parado na nº ${d.v}, ${qty(behind, 'reserva', 'reservas')} atrás. Ele só se atualiza quando um cliente traz um número maior ou uma nova reserva passa por ele.`, `Counter 3 reopened with its notebook stuck at no. ${d.v}, ${qty(behind, 'booking', 'bookings')} behind. It only catches up when a customer brings a higher number or a new booking passes through it.`)
                   : L('O Balcão 3 reabriu e o livro dele já estava em dia.', 'Counter 3 reopened and its notebook was already up to date.'),
                 L('Réplica volta atrasada. Read repair: quando uma leitura encontra versões diferentes, a mais nova é regravada nas réplicas defasadas.', 'A replica returns behind. Read repair: when a read finds differing versions, the newest is written back to the stale replicas.'),
                 behind > 0 ? 'warn' : 'info',
@@ -2224,8 +2226,8 @@ export const colunas: ScenarioDef = {
         'Each board has one column per branch, and each branch only ticks its own column. The courier carries a copy of the whole board; the receiver compares column by column and keeps the larger number. A repeated or late copy changes nothing, and shops keep selling even with the bridge closed.',
       ),
       system: L(
-        'G-Counter (CRDT): um vetor com uma entrada por réplica; cada réplica só incrementa a sua; merge = máximo por entrada (comutativo, associativo e idempotente). Duplicatas, reordenação e partições não importam: quem recebeu as mesmas atualizações converge para o mesmo valor (consistência eventual forte). Mas ele só converge contagens — não garante invariantes globais: durante a partição as duas filiais podem vender o “último” pão, e impedir isso exige coordenação.',
-        'G-Counter (CRDT): a vector with one entry per replica; each replica increments only its own; merge = max per entry (commutative, associative, idempotent). Duplicates, reordering and partitions don’t matter: replicas that received the same updates converge to the same value (strong eventual consistency). But it only converges counts — it can’t enforce global invariants: during a partition both branches may sell the “last” bun, and preventing that requires coordination.',
+        'G-Counter (CRDT): um vetor com uma entrada por réplica; cada réplica só incrementa a sua; merge = máximo por entrada (comutativo, associativo e idempotente). Duplicatas, reordenação e partições não importam: quem recebeu as mesmas atualizações converge para o mesmo valor (consistência eventual forte). Mas ele só converge contagens — não garante invariantes globais: durante a partição as duas filiais podem dar o “último” milkshake grátis, e impedir isso exige coordenação.',
+        'G-Counter (CRDT): a vector with one entry per replica; each replica increments only its own; merge = max per entry (commutative, associative, idempotent). Duplicates, reordering and partitions don’t matter: replicas that received the same updates converge to the same value (strong eventual consistency). But it only converges counts — it can’t enforce global invariants: during a partition both branches may give away the “last” free shake, and preventing that requires coordination.',
       ),
     },
   ],
@@ -2324,7 +2326,7 @@ export const colunas: ScenarioDef = {
     let dupNext = false;
     let dups = 0;
     let extra = 0;
-    let brioche = 0;
+    let brioche = 0; // free milkshakes handed out
     let oversoldShown = 0;
     let restockAt = -1;
     let cutAt = -1;
@@ -2370,7 +2372,7 @@ export const colunas: ScenarioDef = {
           w.narrate(
             'dup-bad',
             p.n > 0
-              ? L(`O mesmo bilhete “+${p.n}” chegou duas vezes e a ${b.name.pt} somou as duas. A lousa agora conta ${extra} lanche(s) que nunca foram vendidos — e esse erro não some mais.`, `The same “+${p.n}” slip arrived twice and the ${b.name.en} added both. The board now counts ${extra} burger(s) that were never sold — and that error never goes away.`)
+              ? L(`O mesmo bilhete “+${p.n}” chegou duas vezes e a ${b.name.pt} somou as duas. A lousa agora conta ${qty(extra, 'lanche que nunca foi vendido', 'lanches que nunca foram vendidos')} — e esse erro não some mais.`, `The same “+${p.n}” slip arrived twice and the ${b.name.en} added both. The board now counts ${qty(extra, 'burger that was never sold', 'burgers that were never sold')} — and that error never goes away.`)
               : L('O mesmo bilhete chegou duas vezes; desta vez era “+0”, então ninguém percebeu. Com qualquer outro número a soma sairia em dobro.', 'The same slip arrived twice; this time it was “+0”, so nobody noticed. With any other number the sum would be doubled.'),
             L('Operação não idempotente entregue duas vezes: o “+N” é aplicado em dobro. Sem identificador de mensagem e deduplicação, entrega “pelo menos uma vez” vira contagem errada.', 'Non-idempotent operation delivered twice: the “+N” is applied twice. Without message ids and deduplication, at-least-once delivery becomes a wrong count.'),
             p.n > 0 ? 'bad' : 'warn',
@@ -2454,14 +2456,14 @@ export const colunas: ScenarioDef = {
             b.mine++;
             b.unsent++;
           }
-          const hasBrioche = total(b) - 1 < quota;
-          if (hasBrioche) {
+          const freeShake = total(b) - 1 < quota;
+          if (freeShake) {
             brioche++;
-            b.cashier.say(L('Lanche no pão de brioche!', 'Burger on a brioche bun!'), 1.1);
-            c.hold('burger');
+            b.cashier.say(L('Lanche + milkshake de cortesia!', 'Burger + a free milkshake!'), 1.1);
+            c.hold('shake');
             c.mood = 'happy';
           } else {
-            b.cashier.say(L('A cota de brioche acabou, vai no pão comum.', 'The brioche quota is used up, regular bun then.'), 1.4);
+            b.cashier.say(L('A promoção do milkshake acabou por hoje.', 'The free-milkshake promo is over for today.'), 1.4);
             c.hold('bag');
             c.mood = 'ok';
           }
@@ -2481,7 +2483,7 @@ export const colunas: ScenarioDef = {
 
     w.narrate(
       'intro',
-      L(`Duas filiais separadas por um rio, uma ponte e um mensageiro que leva notícias de uma lousa para a outra. A padaria manda ${quota} pães de brioche para as duas lojas juntas.`, `Two branches split by a river, one bridge and a courier carrying news from one board to the other. The bakery sends ${quota} brioche buns for both shops together.`),
+      L(`Duas filiais separadas por um rio, uma ponte e um mensageiro que leva notícias de uma lousa para a outra. Promoção do dia: a rede paga ${quota} milkshakes de cortesia, somando as duas lojas — os primeiros ${quota} lanches ganham.`, `Two branches split by a river, one bridge and a courier carrying news from one board to the other. Today’s promo: the chain pays for ${quota} free milkshakes across both shops — the first ${quota} burgers get one.`),
       G
         ? L('Duas réplicas de um G-Counter trocando estado completo (state-based CRDT).', 'Two replicas of a G-Counter exchanging full state (state-based CRDT).')
         : L('Duas réplicas de um contador trocando operações “+N” por um canal que pode duplicar mensagens.', 'Two replicas of a counter exchanging “+N” operations over a channel that may duplicate messages.'),
@@ -2537,14 +2539,14 @@ export const colunas: ScenarioDef = {
             if (c) sell(b, c);
           }
         }
-        // the shared brioche quota: counts converge, the invariant doesn't
+        // the shared promo budget: counts converge, the invariant doesn't
         const used = brioche;
         if (used > quota && used > oversoldShown) {
           oversoldShown = used;
           w.narrate(
             'last-bun',
-            L(`Já saíram ${used} lanches no brioche para uma cota de ${quota} pães: cada filial olhou a própria lousa e achou que ainda tinha. O “último” pão foi vendido mais de uma vez.`, `${used} brioche burgers already went out for a quota of ${quota} buns: each branch looked at its own board and thought there were some left. The “last” bun was sold more than once.`),
-            L('Limite do CRDT: as contagens convergem, mas um invariante global (estoque ≥ 0) não é garantido. Escritas concorrentes nas duas réplicas passam do limite; evitar isso exige coordenação (consenso, reserva de cota por filial).', 'CRDT limit: counts converge, but a global invariant (stock ≥ 0) is not guaranteed. Concurrent writes on both replicas overshoot the limit; preventing that needs coordination (consensus, per-branch quota reservation).'),
+            L(`Já saíram ${used} milkshakes de cortesia para uma verba de ${quota}: cada filial olhou a própria lousa e achou que ainda tinha. O “último” milkshake grátis foi dado mais de uma vez, e a loja paga a diferença.`, `${used} free milkshakes already went out on a budget of ${quota}: each branch looked at its own board and thought there were some left. The “last” free shake was given away more than once, and the shop pays the difference.`),
+            L('Limite do CRDT: as contagens convergem, mas um invariante global (total ≤ verba) não é garantido. Escritas concorrentes nas duas réplicas passam do limite; evitar isso exige coordenação (consenso, reserva de cota por filial).', 'CRDT limit: counts converge, but a global invariant (total ≤ budget) is not guaranteed. Concurrent writes on both replicas overshoot the limit; preventing that needs coordination (consensus, per-branch quota reservation).'),
             'bad',
             12,
           );
@@ -2557,7 +2559,7 @@ export const colunas: ScenarioDef = {
           for (const b of all) w.puff('chalk', P(b.chalk.x + 1.2, 1.1), 1.6, 5);
           w.narrate(
             'restock',
-            L('A padaria trouxe mais 24 pães de brioche para as duas filiais.', 'The bakery brought 24 more brioche buns for both branches.'),
+            L('O dono liberou verba para mais 24 milkshakes de cortesia nas duas filiais.', 'The owner approved budget for 24 more free milkshakes across both branches.'),
             L('Novo limite definido de fora, por uma única fonte — o contador em si continua só crescendo.', 'A new limit set from outside by a single source — the counter itself keeps only growing.'),
             'info',
             10,
@@ -2593,7 +2595,7 @@ export const colunas: ScenarioDef = {
           const left = quota - t;
           const stale = t !== real;
           b.chalk.stale = stale;
-          const leftLine = { t: L(`Total ${t} · brioche: ${Math.max(0, left)}`, `Total ${t} · brioche: ${Math.max(0, left)}`), c: left <= 0 ? '#ff9a7a' : stale ? '#f6e7a8' : '#9be59b' };
+          const leftLine = { t: L(`Total ${t} · shakes grátis: ${Math.max(0, left)}`, `Total ${t} · free shakes: ${Math.max(0, left)}`), c: left <= 0 ? '#ff9a7a' : stale ? '#f6e7a8' : '#9be59b' };
           b.chalk.lines = G
             ? [
                 { t: L(`Oeste: ${b.cols.W}`, `West: ${b.cols.W}`), c: b.key === 'W' ? '#ffffff' : b.cols.W !== Wb.real ? '#f6e7a8' : undefined },
@@ -2604,7 +2606,7 @@ export const colunas: ScenarioDef = {
         }
         w.stat('real', L('Lanches vendidos de verdade', 'Burgers really sold'), real, 'good');
         w.stat('boards', L('Lousas (Oeste · Leste)', 'Boards (West · East)'), `${total(Wb)} · ${total(Eb)}`, total(Wb) !== real || total(Eb) !== real ? 'warn' : undefined);
-        w.stat('brioche', L('Brioches usados / cota', 'Brioche used / quota'), `${brioche} / ${quota}`, brioche > quota ? 'bad' : undefined);
+        w.stat('brioche', L('Milkshakes grátis / verba', 'Free shakes / budget'), `${brioche} / ${quota}`, brioche > quota ? 'bad' : undefined);
         w.stat('dups', L('Relatórios repetidos', 'Repeated reports'), dups, dups ? 'warn' : undefined);
         if (!G) w.stat('extra', L('Contados em dobro', 'Counted twice'), extra, extra ? 'bad' : undefined);
         w.stat('bridge', L('Ponte', 'Bridge'), bridgeOpen ? '🌉' : '🚧', bridgeOpen ? 'good' : 'bad');

@@ -85,7 +85,7 @@ export interface Beat {
 
 export interface Stat {
   label: L;
-  value: number | string;
+  value: number | string | L;
   tone?: Tone;
 }
 
@@ -225,3 +225,6 @@ export interface ScenarioDef {
   actions?: ActionDef[];
   build(world: import('./world').World, mode: string): Runtime;
 }
+
+/** "1 order" / "3 orders": a count with the right singular or plural noun. */
+export const qty = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

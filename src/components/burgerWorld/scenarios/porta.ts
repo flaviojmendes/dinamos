@@ -39,10 +39,10 @@ export const balanceamento: ScenarioDef = {
     },
     {
       id: 'hash',
-      label: L('Ficha de mesa', 'Table ticket (hash)'),
+      label: L('Comanda aberta', 'Open tab (hash)'),
       kitchen: L(
-        'Quem já tem comanda de mesa aberta (cor da ficha na camisa) sempre volta ao caixa onde a ficha física está guardada.',
-        'Customers with an open table ticket (colour pinned to the shirt) always return to the register that keeps their paper ticket.',
+        'Como no boteco: quem abriu comanda (a cor no peito mostra em qual caixa) volta sempre ao mesmo caixa para pedir mais e para pagar, porque a comanda de papel está guardada lá.',
+        'Like a bar tab: customers who opened a tab (the colour on their chest shows at which register) always go back to that same register to order more and to pay, because the paper tab is kept there.',
       ),
       system: L(
         'Hash / afinidade de sessão: a mesma chave (cliente, IP, sessão) cai sempre no mesmo servidor, que guarda o estado local.',
@@ -186,8 +186,8 @@ export const balanceamento: ScenarioDef = {
           w.narrate(
             'hash-hot',
             L(
-              `O Caixa ${k + 1} está lotado, mas quem tem ficha ${['azul', 'verde', 'laranja'][k]} não pode ir a outro caixa: a ficha física não está lá.`,
-              `Register ${k + 1} is packed, but ${['blue', 'green', 'orange'][k]}-ticket customers can’t go elsewhere: their paper tab isn’t there.`,
+              `O Caixa ${k + 1} está lotado, mas quem tem comanda ${['azul', 'verde', 'laranja'][k]} não pode ir a outro caixa: a comanda de papel não está lá.`,
+              `Register ${k + 1} is packed, but ${['blue', 'green', 'orange'][k]}-tab customers can’t go elsewhere: their paper tab isn’t there.`,
             ),
             L('Hot key: afinidade impede redistribuir carga. Mover a sessão exige migrar o estado (ou usar estado compartilhado).', 'Hot key: affinity prevents spreading load. Moving the session means migrating its state (or sharing it).'),
             'warn',
@@ -332,7 +332,7 @@ export const limite: ScenarioDef = {
   id: 'limite',
   group: 'porta',
   icon: '🧺',
-  title: L('Cestinhas, manivela e tracinhos', 'Baskets, crank and tally marks'),
+  title: L('Cestinhas, timer e lousa de pedidos', 'Baskets, a timer and the order board'),
   simulators: ['rate-limiter'],
   concepts: ['Rate Limiting', 'Token Bucket', 'Leaky Bucket', 'Sliding Window', '429 / Retry-After'],
   size: { w: 16, h: 12 },
@@ -351,10 +351,10 @@ export const limite: ScenarioDef = {
     },
     {
       id: 'leaky',
-      label: L('Passa-pratos com manivela', 'Hand-crank pass-through'),
+      label: L('Expedidor no ritmo do timer', 'Expediter on a timer'),
       kitchen: L(
-        'O caixa pendura as comandas na janela de passagem (cabem 8). Um ajudante gira a manivela num ritmo fixo e puxa uma comanda por vez para dentro.',
-        'The cashier clips orders on the pass-through window (room for 8). A helper turns the crank at a fixed pace, pulling in one order at a time.',
+        'O caixa prende as comandas no trilho da passagem (cabem 8). O expedidor só solta uma comanda para a chapa a cada volta do timer de cozinha, no ritmo que a chapa aguenta. Trilho cheio, o caixa não aceita mais pedidos.',
+        'The cashier clips tickets on the pass rail (room for 8). The expediter only releases one ticket to the grill each time the kitchen timer goes round, at the pace the grill can keep. Rail full, the cashier takes no more orders.',
       ),
       system: L(
         'Leaky Bucket: as requisições entram numa fila de tamanho fixo e saem a taxa constante. Suaviza picos; quando a fila enche, novas requisições são recusadas.',
@@ -363,10 +363,10 @@ export const limite: ScenarioDef = {
     },
     {
       id: 'window',
-      label: L('Lousa de tracinhos', 'Tally chalkboard'),
+      label: L('Lousa dos últimos 20 s', 'Last-20-seconds board'),
       kitchen: L(
-        'A cada pedido aceito, o caixa risca um tracinho com a hora na lousa. Com 6 tracinhos dos últimos 20 segundos, ele pede para o cliente esperar; tracinhos velhos são apagados.',
-        'For every accepted order the cashier chalks a mark with the time. With 6 marks from the last 20 seconds, he asks the customer to wait; old marks get erased.',
+        'Como o limite de pedidos por período que os apps de delivery oferecem aos restaurantes: a cada pedido aceito, o caixa anota a hora na lousa. Com 6 pedidos nos últimos 20 segundos, ele pede ao próximo cliente que espere; anotações com mais de 20 s são apagadas.',
+        'Like the orders-per-period cap delivery apps offer restaurants: for every accepted order the cashier writes the time on the board. With 6 orders in the last 20 seconds he asks the next customer to wait; entries older than 20 s get erased.',
       ),
       system: L(
         'Sliding Window: conta as requisições dentro de uma janela móvel de tempo. Diferente da janela fixa, não permite o dobro do limite na virada do minuto.',
@@ -402,8 +402,12 @@ export const limite: ScenarioDef = {
     const sink = mode === 'token' ? w.add<Prop>({ kind: 'crate', x: 11, y: 3.2, color: '#9fb4c4', s: 0.7, label: L('Pia', 'Sink') }) : null;
     const aux = mode === 'token' ? staff(w, 'runner', P(11.5, 4.3), 2.2) : null;
     const pass = mode === 'leaky' ? w.add<Prop>({ kind: 'pass', x: 7, y: 2.6, len: 2.2, tickets: [] as Ticket[], turn: 0 }) : null;
-    if (pass) w.add({ kind: 'sign', x: 7.1, y: 2.6, z: 1.8, len: 2, text: L('Passagem (máx. 8)', 'Pass-through (max 8)') });
-    const crank = mode === 'leaky' ? staff(w, 'cook', P(9.7, 2.2)) : null;
+    if (pass) w.add({ kind: 'sign', x: 7.1, y: 2.6, z: 1.8, len: 2, text: L('Passagem (máx. 8)', 'Pass rail (max 8)') });
+    const crank = mode === 'leaky' ? staff(w, 'chef', P(9.7, 2.2)) : null;
+    if (crank) {
+      crank.look = { ...crank.look, hat: 'tall' };
+      crank.data.name = L('Expedidor', 'Expediter');
+    }
     const board = mode === 'window' ? w.add<Prop>({ kind: 'chalk', x: 6.2, y: 3.4, z: 1.0, len: 1.8, h: 1.0, title: L('Pedidos (20 s)', 'Orders (20 s)'), lines: [] }) : null;
     const marks: number[] = [];
     const LIMIT = 6;
@@ -502,8 +506,8 @@ export const limite: ScenarioDef = {
       mode === 'token'
         ? L('Pilha cheia: 10 cestinhas vermelhas no balcão de entrada. Sem cestinha, a cozinha não aceita o pedido.', 'Full stack: 10 red baskets at the entrance. Without a basket the kitchen won’t accept the order.')
         : mode === 'leaky'
-          ? L('A janela de passagem tem lugar para 8 comandas. A manivela só gira num ritmo fixo.', 'The pass-through window holds 8 orders. The crank only turns at a fixed pace.')
-          : L('A lousa ao lado do caixa guarda os tracinhos dos pedidos dos últimos 20 segundos.', 'The chalkboard by the register keeps tally marks for orders in the last 20 seconds.'),
+          ? L('O trilho da passagem tem lugar para 8 comandas. O expedidor solta uma para a chapa a cada volta do timer, nem mais rápido, nem mais devagar.', 'The pass rail holds 8 tickets. The expediter releases one to the grill each time the timer goes round, no faster and no slower.')
+          : L('A lousa ao lado do caixa guarda a hora de cada pedido aceito nos últimos 20 segundos.', 'The board by the register keeps the time of every order accepted in the last 20 seconds.'),
       L('O controle de entrada protege a cozinha (o serviço) de picos que ela não conseguiria atender.', 'Admission control protects the kitchen (the service) from spikes it can’t handle.'),
     );
 
@@ -552,7 +556,7 @@ export const limite: ScenarioDef = {
               s.out(c);
               w.narrate(
                 'leaky-full',
-                L('A janela de passagem está com 8 comandas. O caixa recusa o pedido até a manivela puxar mais uma.', 'The pass-through holds 8 orders. The cashier refuses the order until the crank pulls one more in.'),
+                L('O trilho da passagem está com 8 comandas. O caixa recusa o pedido até o expedidor soltar mais uma para a chapa.', 'The pass rail is holding 8 tickets. The cashier refuses the order until the expediter releases another one to the grill.'),
                 L('Leaky Bucket cheio: o excesso transborda (requisição descartada). A saída continua constante.', 'Leaky Bucket full: the excess overflows (request dropped). Output stays constant.'),
                 'bad',
               );
@@ -560,7 +564,7 @@ export const limite: ScenarioDef = {
               cashier.say(L('Um instante, por favor!', 'One moment, please!'), 1.4);
               w.narrate(
                 'window-full',
-                L(`Já há ${LIMIT} tracinhos nos últimos 20 segundos. O caixa pede ao cliente que espere o tracinho mais antigo ser apagado.`, `There are already ${LIMIT} marks in the last 20 seconds. The cashier asks the customer to wait until the oldest mark is erased.`),
+                L(`Já há ${LIMIT} pedidos anotados nos últimos 20 segundos. O caixa pede ao cliente que espere a anotação mais antiga passar dos 20 s.`, `There are already ${LIMIT} orders on the board from the last 20 seconds. The cashier asks the customer to wait until the oldest entry is over 20 s old.`),
                 L(`Limite da janela deslizante atingido: Retry-After ≈ ${Math.max(1, Math.round(WINDOW - (w.t - marks[0])))} s, quando a requisição mais antiga sair da janela.`, `Sliding-window limit reached: Retry-After ≈ ${Math.max(1, Math.round(WINDOW - (w.t - marks[0])))} s, when the oldest request leaves the window.`),
                 'warn',
               );
@@ -597,7 +601,7 @@ export const limite: ScenarioDef = {
             served++;
           }
         }
-        // kitchen: leaky mode only receives orders through the crank
+        // kitchen: leaky mode only receives tickets the expediter releases on the timer
         if (pass && crank) {
           crankT += dt;
           crank.pose = 'work';
@@ -607,7 +611,7 @@ export const limite: ScenarioDef = {
             const tk = (pass.tickets as Ticket[]).shift();
             if (tk) {
               kitchenQueue.push(tk.n ?? 0);
-              crank.say(L('Próxima!', 'Next!'), 0.8);
+              crank.say(L('Vai uma!', 'Ordering!'), 0.8);
             }
           }
         }
@@ -631,7 +635,7 @@ export const limite: ScenarioDef = {
         w.stat('refused', L('Recusados / desistiram', 'Refused / gave up'), refused, refused ? 'bad' : undefined);
         if (mode === 'token') w.stat('tokens', L('Cestinhas na pilha', 'Baskets on the stack'), `${stack.n}/10`, stack.n === 0 ? 'bad' : stack.n < 4 ? 'warn' : 'good');
         if (mode === 'leaky') w.stat('queue', L('Comandas na passagem', 'Orders at the pass'), `${(pass!.tickets as Ticket[]).length}/8`, (pass!.tickets as Ticket[]).length >= 8 ? 'bad' : undefined);
-        if (mode === 'window') w.stat('marks', L('Tracinhos na janela', 'Marks in window'), `${marks.length}/${LIMIT}`, marks.length >= LIMIT ? 'warn' : 'good');
+        if (mode === 'window') w.stat('marks', L('Pedidos na lousa (20 s)', 'Orders on the board (20 s)'), `${marks.length}/${LIMIT}`, marks.length >= LIMIT ? 'warn' : 'good');
         w.stat('kitchen', L('Comandas na cozinha', 'Orders in the kitchen'), kitchenQueue.length, kitchenQueue.length > 8 ? 'warn' : undefined);
         void kitchenLoad;
       },

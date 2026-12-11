@@ -1,5 +1,5 @@
 import type { L as Lt, Prop, ScenarioDef, Ticket } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import { COLORS, counterRow, customerLook, patience, shop, staff } from '../engine/kit';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
 
@@ -1550,7 +1550,7 @@ const clock = (t: number) => {
   return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
 };
 
-interface Band {
+interface Pass {
   color: string;
   sealed: boolean;
   exp: number;
@@ -1560,7 +1560,7 @@ export const pulseiras: ScenarioDef = {
   id: 'pulseiras',
   group: 'porta',
   icon: '🎟️',
-  title: L('Pulseiras carimbadas da equipe', 'Stamped staff wristbands'),
+  title: L('Credenciais carimbadas da equipe', 'Stamped staff passes'),
   simulators: ['tokens'],
   concepts: ['JWT / tokens assinados', 'Verificação stateless', 'Expiração (exp)', 'Refresh token', 'Revogação / blocklist', 'Sessão stateful'],
   size: { w: 16, h: 12 },
@@ -1569,8 +1569,8 @@ export const pulseiras: ScenarioDef = {
       id: 'perguntar-ao-gerente',
       label: L('Perguntar ao gerente', 'Ask the manager'),
       kitchen: L(
-        'A cada vez que um cozinheiro quer entrar no estoque, o porteiro deixa a porta, atravessa o salão até a mesa do gerente e pergunta se pode. O gerente, que também atende o telefone, vira uma fila.',
-        'Every time a cook wants to enter the stockroom, the doorkeeper leaves the door, crosses the room to the manager’s desk and asks. The manager, who also answers the phone, turns into a queue.',
+        'A cada vez que um cozinheiro quer entrar no estoque, o almoxarife deixa a porta, atravessa o salão até a mesa do gerente e pergunta se pode. O gerente, que também atende o telefone, vira uma fila.',
+        'Every time a cook wants to enter the stockroom, the stock keeper leaves the door, crosses the room to the manager’s desk and asks. The manager, who also answers the phone, turns into a queue.',
       ),
       system: L(
         'Sessão stateful: cada requisição consulta o servidor de sessões (o gerente) para validar a credencial. A revogação é instantânea, mas o servidor central vira gargalo e ponto único de falha.',
@@ -1579,10 +1579,10 @@ export const pulseiras: ScenarioDef = {
     },
     {
       id: 'pulseira-carimbada',
-      label: L('Pulseira carimbada', 'Stamped wristband'),
+      label: L('Credencial carimbada', 'Stamped pass'),
       kitchen: L(
-        'No início do turno o gerente coloca em cada cozinheiro uma pulseira da cor do dia com o seu carimbo e o horário de validade. O porteiro do estoque olha cor, carimbo e horário — sem sair da porta. Pulseira vencida: volta ao gerente para trocar.',
-        'At the start of the shift the manager puts a wristband of the day’s colour on each cook, with his stamp and an expiry time. The stockroom doorkeeper checks colour, stamp and time — without leaving the door. Expired band: back to the manager for a new one.',
+        'No início do turno o gerente entrega a cada cozinheiro uma credencial da cor do dia, com o carimbo dele e o horário de validade, como as credenciais de evento. O almoxarife confere cor, carimbo e horário — sem sair da porta do estoque. Credencial vencida: volta ao gerente para trocar.',
+        'At the start of the shift the manager hands each cook a pass in the day’s colour, with his stamp and an expiry time, like an event credential. The stock keeper checks colour, stamp and time — without leaving the stockroom door. Expired pass: back to the manager for a new one.',
       ),
       system: L(
         'Token assinado (JWT): o emissor assina as claims (quem, até quando) e qualquer serviço verifica a assinatura e o exp localmente, sem consultar ninguém. Expirou? Usa-se o refresh token para obter outro.',
@@ -1591,8 +1591,8 @@ export const pulseiras: ScenarioDef = {
     },
   ],
   actions: [
-    { id: 'fired', icon: '🚫', label: L('Funcionário demitido ainda usa a pulseira', 'A fired employee still wears the wristband') },
-    { id: 'fake', icon: '🎭', label: L('Pulseira falsificada', 'Forged wristband') },
+    { id: 'fired', icon: '🚫', label: L('Funcionário demitido ainda tem a credencial', 'A fired employee still has his pass') },
+    { id: 'fake', icon: '🎭', label: L('Credencial falsificada', 'Forged pass') },
   ],
   build(w, mode) {
     const stamped = mode === 'pulseira-carimbada';
@@ -1628,7 +1628,7 @@ export const pulseiras: ScenarioDef = {
       h: 0.82,
       face: 'x',
       title: stamped ? L('Porta do estoque', 'Stockroom door') : L('Porta do estoque', 'Stockroom door'),
-      lines: stamped ? [L('Pulseira verde', 'Green band'), L('Carimbo do gerente', 'Manager’s stamp'), L('Dentro do horário', 'Not expired')] : [L('Pergunte ao gerente', 'Ask the manager'), L('a cada entrada', 'every single time')],
+      lines: stamped ? [L('Credencial verde', 'Green pass'), L('Carimbo do gerente', 'Manager’s stamp'), L('Dentro do horário', 'Not expired')] : [L('Pergunte ao gerente', 'Ask the manager'), L('a cada entrada', 'every single time')],
     });
     // front counter
     counterRow(w, 6, 4.4, 4, 'x', 'red');
@@ -1655,7 +1655,7 @@ export const pulseiras: ScenarioDef = {
       c.data.units = 1 + i;
       c.data.name = L(`Cozinha · ${names[i].pt}`, `Cook · ${names[i].en}`);
       c.data.who = names[i].pt;
-      c.data.band = { color: BAND, sealed: true, exp: [5, 13, 40][i] } as Band;
+      c.data.pass = { color: BAND, sealed: true, exp: [5, 13, 40][i] } as Pass;
       if (stamped) c.badge = BAND;
       c.data.state = 'work';
       return c;
@@ -1727,7 +1727,7 @@ export const pulseiras: ScenarioDef = {
       if (trips === 2 || doorLine.length >= 2)
         w.narrate(
           'ask-trip',
-          L(`O porteiro deixou a porta do estoque e atravessou o salão para perguntar ao gerente. ${doorLine.length} cozinheiro(s) esperando parados na porta.`, `The doorkeeper left the stockroom door and crossed the room to ask the manager. ${doorLine.length} cook(s) standing idle at the door.`),
+          L(`O almoxarife deixou a porta do estoque e atravessou o salão para perguntar ao gerente. ${qty(doorLine.length, 'cozinheiro esperando parado', 'cozinheiros esperando parados')} na porta.`, `The stock keeper left the stockroom door and crossed the room to ask the manager. ${qty(doorLine.length, 'cook', 'cooks')} standing idle at the door.`),
           L('Validação stateful: cada requisição faz uma ida e volta ao servidor de sessões. Latência extra em todas as chamadas, e a capacidade total depende de um único serviço.', 'Stateful validation: every request makes a round trip to the session store. Extra latency on every call, and total capacity depends on one service.'),
           'warn',
           14,
@@ -1736,7 +1736,7 @@ export const pulseiras: ScenarioDef = {
 
     /** Door check for whoever is in front. Returns true when finished with this person. */
     const doorDecide = (a: Actor) => {
-      const band = a.data.band as Band | undefined;
+      const pass = a.data.pass as Pass | undefined;
       const who = (a.data.who as string) ?? '';
       if (!stamped) {
         const ans = keeper.data.answer as boolean;
@@ -1756,8 +1756,8 @@ export const pulseiras: ScenarioDef = {
           w.narrate(
             'ask-revoke',
             a.data.fake
-              ? L('O porteiro foi perguntar, e o gerente não conhecia aquela pessoa. Barrada — mas só depois de uma viagem inteira até a mesa dele.', 'The doorkeeper went to ask, and the manager didn’t know that person. Refused — but only after a whole trip to his desk.')
-              : L(`${who} foi demitido e tentou entrar no estoque. Como o porteiro pergunta ao gerente toda vez, a resposta veio na hora: não.`, `${who} was fired and tried to enter the stockroom. Since the doorkeeper asks the manager every time, the answer was immediate: no.`),
+              ? L('O almoxarife foi perguntar, e o gerente não conhecia aquela pessoa. Barrada — mas só depois de uma viagem inteira até a mesa dele.', 'The stock keeper went to ask, and the manager didn’t know that person. Refused — but only after a whole trip to his desk.')
+              : L(`${who} foi demitido e tentou entrar no estoque. Como o almoxarife pergunta ao gerente toda vez, a resposta veio na hora: não.`, `${who} was fired and tried to enter the stockroom. Since the stock keeper asks the manager every time, the answer was immediate: no.`),
             L('Vantagem do modelo stateful: revogar uma sessão no servidor vale imediatamente para a próxima requisição.', 'Upside of the stateful model: revoking a session on the server takes effect on the very next request.'),
             'good',
             8,
@@ -1765,15 +1765,15 @@ export const pulseiras: ScenarioDef = {
         }
         return;
       }
-      if (!band || !band.sealed || band.color !== BAND) {
+      if (!pass || !pass.sealed || pass.color !== BAND) {
         refused++;
         keeper.pose = 'hand';
-        keeper.say(L('Essa pulseira não tem o carimbo do gerente.', 'That band has no manager’s stamp.'), 2);
+        keeper.say(L('Essa credencial não tem o carimbo do gerente.', 'That pass has no manager’s stamp.'), 2);
         a.mood = 'angry';
         a.leave(P(10.6, 3.5), P(10.6, 5.9), s.inside, s.door, s.right);
         w.narrate(
           'fake',
-          L('Alguém apareceu com uma pulseira verde igualzinha — mas sem o carimbo do gerente. O porteiro recusou na hora, sem sair da porta.', 'Someone showed up with an identical green band — but without the manager’s stamp. The doorkeeper refused on the spot, without leaving the door.'),
+          L('Alguém apareceu com uma credencial verde igualzinha — mas sem o carimbo do gerente. O almoxarife recusou na hora, sem sair da porta.', 'Someone showed up with an identical green pass — but without the manager’s stamp. The stock keeper refused on the spot, without leaving the door.'),
           L('Token forjado: sem a assinatura do emissor (ou com assinatura inválida), a verificação local falha. Ninguém precisa ser consultado para rejeitar.', 'Forged token: without the issuer’s signature (or with an invalid one) local verification fails. No one needs to be consulted to reject it.'),
           'good',
           6,
@@ -1788,22 +1788,22 @@ export const pulseiras: ScenarioDef = {
         a.leave(P(10.6, 3.5), P(10.6, 5.9), s.inside, s.door, s.right);
         w.narrate(
           'blocklist',
-          L(`A pulseira de ${who} ainda estava dentro do horário, mas o nome dele está no quadro de barrados da porta. Recusado.`, `${who}’s band was still within its time, but his name is on the door’s banned board. Refused.`),
+          L(`A credencial de ${who} ainda estava dentro do horário, mas o nome dele está no quadro de barrados da porta. Recusado.`, `${who}’s pass was still within its time, but his name is on the door’s banned board. Refused.`),
           L('Blocklist de tokens revogados: devolve a revogação imediata, ao preço de cada verificador consultar uma lista (pequena) — o modelo deixa de ser 100% stateless.', 'A blocklist of revoked tokens: restores immediate revocation, at the price of every verifier checking a (small) list — the model is no longer 100% stateless.'),
           'good',
           8,
         );
         return;
       }
-      if (band.exp <= w.t) {
+      if (pass.exp <= w.t) {
         keeper.pose = 'hand';
-        keeper.say(L(`Venceu às ${clock(band.exp)}. Troque com o gerente.`, `Expired at ${clock(band.exp)}. Get a new one from the manager.`), 2);
+        keeper.say(L(`Venceu às ${clock(pass.exp)}. Troque com o gerente.`, `Expired at ${clock(pass.exp)}. Get a new one from the manager.`), 2);
         a.think('⌛', 1.5);
         if (a.data.intruder) {
           a.leave(P(10.6, 3.5), P(10.6, 5.9), s.inside, s.door, s.right);
           w.narrate(
             'fired-expired',
-            L(`A pulseira de ${who} finalmente venceu. Sem ela, ele não consegue mais entrar — e o gerente não vai carimbar outra.`, `${who}’s band finally expired. Without it he can’t get in any more — and the manager won’t stamp a new one.`),
+            L(`A credencial de ${who} finalmente venceu. Sem ela, ele não consegue mais entrar — e o gerente não vai carimbar outra.`, `${who}’s pass finally expired. Without it he can’t get in any more — and the manager won’t stamp a new one.`),
             L('Validade curta limita a janela de abuso de um token vazado ou de um usuário removido: ele morre sozinho no exp.', 'Short validity limits the abuse window of a leaked token or removed user: it dies on its own at exp.'),
             'info',
             8,
@@ -1813,7 +1813,7 @@ export const pulseiras: ScenarioDef = {
         refresh(a);
         w.narrate(
           'expired',
-          L(`A pulseira de ${who} venceu às ${clock(band.exp)}. O porteiro mandou de volta ao gerente: troca rápida e volta para a porta.`, `${who}’s band expired at ${clock(band.exp)}. The doorkeeper sent them back to the manager: a quick swap and back to the door.`),
+          L(`A credencial de ${who} venceu às ${clock(pass.exp)}. O almoxarife mandou de volta ao gerente: troca rápida e volta para a porta.`, `${who}’s pass expired at ${clock(pass.exp)}. The stock keeper sent them back to the manager: a quick swap and back to the door.`),
           L('Token expirado é recusado. O cliente usa o refresh token (uma ida rara ao emissor) para receber um novo access token de vida curta.', 'An expired token is refused. The client uses the refresh token (a rare trip to the issuer) to get a new short-lived access token.'),
           'info',
           12,
@@ -1826,7 +1826,7 @@ export const pulseiras: ScenarioDef = {
         enterStock(a, () => a.leave(P(10.6, 3.5), P(10.6, 5.9), s.inside, s.door, s.right));
         w.narrate(
           'fired-in',
-          L(`${who} foi demitido hoje cedo, mas a pulseira carimbada dele vale até as ${clock(band.exp)}. O porteiro olhou cor, carimbo e horário: tudo certo. Ele entrou e saiu com uma caixa.`, `${who} was fired this morning, but his stamped band is valid until ${clock(band.exp)}. The doorkeeper checked colour, stamp and time: all fine. He went in and left with a box.`),
+          L(`${who} foi demitido hoje cedo, mas a credencial carimbada dele vale até as ${clock(pass.exp)}. O almoxarife olhou cor, carimbo e horário: tudo certo. Ele entrou e saiu com uma caixa.`, `${who} was fired this morning, but his stamped pass is valid until ${clock(pass.exp)}. The stock keeper checked colour, stamp and time: all fine. He went in and left with a box.`),
           L('O preço do stateless: um token assinado continua válido até o exp, mesmo que o usuário tenha sido removido. Saídas: validade curta, ou uma blocklist de revogados.', 'The price of stateless: a signed token stays valid until exp even if the user was removed. Ways out: short validity, or a revocation blocklist.'),
           'bad',
           6,
@@ -1848,7 +1848,7 @@ export const pulseiras: ScenarioDef = {
       if (!a.data.intruder)
         w.narrate(
           'stateless',
-          L('O porteiro só olhou a pulseira — cor do dia, carimbo, horário — e abriu a porta. O gerente nem ficou sabendo.', 'The doorkeeper just glanced at the band — colour of the day, stamp, time — and opened the door. The manager never even knew.'),
+          L('O almoxarife só olhou a credencial — cor do dia, carimbo, horário — e abriu a porta. O gerente nem ficou sabendo.', 'The stock keeper just glanced at the pass — colour of the day, stamp, time — and opened the door. The manager never even knew.'),
           L('Verificação stateless: assinatura + exp conferidos localmente, sem chamada de rede. Qualquer número de portas pode verificar em paralelo.', 'Stateless verification: signature + exp checked locally, no network call. Any number of doors can verify in parallel.'),
           'good',
           20,
@@ -1864,13 +1864,13 @@ export const pulseiras: ScenarioDef = {
         fired.add(who);
         a.data.who = who;
         a.data.name = L('Beto (demitido hoje)', 'Beto (fired today)');
-        a.data.band = { color: BAND, sealed: true, exp: Math.max(w.t + 16, 18) } as Band;
+        a.data.pass = { color: BAND, sealed: true, exp: Math.max(w.t + 16, 18) } as Pass;
         a.look = { ...a.look, apron: undefined, shirt: '#6d7a8c' };
       } else {
         a.data.fake = true;
         a.data.who = '?';
-        a.data.name = L('Pulseira falsa', 'Fake band');
-        a.data.band = { color: BAND, sealed: false, exp: w.t + 60 } as Band;
+        a.data.name = L('Credencial falsa', 'Fake pass');
+        a.data.pass = { color: BAND, sealed: false, exp: w.t + 60 } as Pass;
         a.look = { ...customerLook(w, '#3b3b44'), hat: 'cap', hatColor: '#2b2b30' };
       }
       a.badge = BAND;
@@ -1882,11 +1882,11 @@ export const pulseiras: ScenarioDef = {
     w.narrate(
       'intro',
       stamped
-        ? L('Cada cozinheiro tem uma pulseira verde com o carimbo do gerente e o horário de validade. O porteiro do estoque confere tudo ali mesmo.', 'Each cook wears a green band with the manager’s stamp and an expiry time. The stockroom doorkeeper checks it right there.')
-        : L('Para entrar no estoque, o porteiro precisa perguntar ao gerente, lá na mesa da frente, se aquela pessoa pode.', 'To enter the stockroom, the doorkeeper must ask the manager, at the front desk, whether that person may.'),
+        ? L('Cada cozinheiro tem uma credencial verde com o carimbo do gerente e o horário de validade. O almoxarife confere tudo ali mesmo, na porta do estoque.', 'Each cook carries a green pass with the manager’s stamp and an expiry time. The stock keeper checks it right there at the stockroom door.')
+        : L('Para entrar no estoque, o almoxarife precisa perguntar ao gerente, lá na mesa da frente, se aquela pessoa pode.', 'To enter the stockroom, the stock keeper must ask the manager, at the front desk, whether that person may.'),
       stamped
-        ? L('Pulseira = token assinado: o gerente é o emissor, o porteiro é um serviço que verifica sem consultar o emissor.', 'Band = signed token: the manager is the issuer, the doorkeeper is a service that verifies without calling the issuer.')
-        : L('Gerente = servidor de sessões central; o porteiro valida cada acesso com uma chamada até ele.', 'Manager = central session store; the doorkeeper validates every access with a call to him.'),
+        ? L('Credencial = token assinado: o gerente é o emissor, o almoxarife é um serviço que verifica sem consultar o emissor.', 'Pass = signed token: the manager is the issuer, the stock keeper is a service that verifies without calling the issuer.')
+        : L('Gerente = servidor de sessões central; o almoxarife valida cada acesso com uma chamada até ele.', 'Manager = central session store; the stock keeper validates every access with a call to him.'),
     );
 
     return {
@@ -1958,7 +1958,7 @@ export const pulseiras: ScenarioDef = {
           }
         }
 
-        // doorkeeper
+        // stock keeper
         if (!doorCur) {
           const a = doorLine.frontReady();
           if (a) {
@@ -2024,14 +2024,14 @@ export const pulseiras: ScenarioDef = {
               keeper.data.answer = ok;
               boss.say(ok ? L('Pode sim.', 'Yes, they can.') : subj.data.fake ? L('Não conheço essa pessoa!', 'I don’t know that person!') : L('Ele foi demitido!', 'He was fired!'), 1.4);
             } else {
-              const band = a.data.band as Band;
-              band.exp = w.t + VALID;
-              band.sealed = true;
+              const pass = a.data.pass as Pass;
+              pass.exp = w.t + VALID;
+              pass.sealed = true;
               stampedN++;
               stamp.n = stampedN;
               stamp.flash = w.t;
               w.puff('note', P(2.4, 6.4), 1.2, 1);
-              boss.say(L(`Pronto, vale até ${clock(band.exp)}.`, `There, valid until ${clock(band.exp)}.`), 1.6);
+              boss.say(L(`Pronto, vale até ${clock(pass.exp)}.`, `There, valid until ${clock(pass.exp)}.`), 1.6);
               a.data.state = 'fetch';
               a.now(go(...fromBossToDoor), run(() => doorLine.join(a)), until(() => a.data.state !== 'fetch' || !doorLine.has(a)));
             }
@@ -2045,9 +2045,9 @@ export const pulseiras: ScenarioDef = {
         void shelf;
 
         w.stat('served', L('Clientes atendidos', 'Customers served'), served, 'good');
-        w.stat('trips', L('Viagens do porteiro ao gerente', 'Doorkeeper trips to the manager'), trips, trips ? 'warn' : 'good');
+        w.stat('trips', L('Viagens do almoxarife ao gerente', 'Stock keeper trips to the manager'), trips, trips ? 'warn' : 'good');
         w.stat('idle', L('Espera na porta do estoque (s)', 'Waiting at the stockroom door (s)'), Math.round(waitAcc), waitAcc > 20 ? 'bad' : undefined);
-        if (stamped) w.stat('stamped', L('Pulseiras carimbadas', 'Bands stamped'), stampedN);
+        if (stamped) w.stat('stamped', L('Credenciais carimbadas', 'Passes stamped'), stampedN);
         w.stat('refused', L('Barrados na porta', 'Refused at the door'), refused, 'good');
         w.stat('leaked', L('Caixas levadas por quem não devia', 'Boxes taken by the wrong people'), leaked, leaked ? 'bad' : undefined);
         void firedCount;

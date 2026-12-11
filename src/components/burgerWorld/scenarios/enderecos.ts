@@ -1,5 +1,5 @@
 import type { CarryKind, Prop, ScenarioDef, Ticket, Vec } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import { COLORS, counterRow, customerLook, GROUP, patience, shop, staff, staffLook } from '../engine/kit';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
 import type { Step, World } from '../engine/world';
@@ -504,7 +504,7 @@ export const guiaDeFiliais: ScenarioDef = {
             } else {
               w.narrate(
                 'hit',
-                L(`Resposta na hora: o Juca só olhou o bilhete da ${BRANCHES[curB].short.pt}. Já são ${hits} respostas sem tirar o telefone do gancho.`, `Instant answer: Juca just glanced at the ${BRANCHES[curB].short.en} slip. That’s ${hits} answers without lifting the phone.`),
+                L(`Resposta na hora: o Juca só olhou o bilhete da ${BRANCHES[curB].short.pt}. ${hits === 1 ? 'Primeira resposta' : `Já são ${hits} respostas`} sem tirar o telefone do gancho.`, `Instant answer: Juca just glanced at the ${BRANCHES[curB].short.en} slip. ${hits === 1 ? 'That’s the first answer' : `That’s ${hits} answers`} without lifting the phone.`),
                 L('Cache hit: a resposta sai da memória do resolvedor, sem ir ao autoritativo. Menos espera para o cliente e menos carga na Central.', 'Cache hit: the answer comes from the resolver’s memory without going to the authoritative server. Less waiting for the client and less load on head office.'),
                 'good',
                 15,
@@ -961,7 +961,7 @@ export const quadroDeEscala: ScenarioDef = {
         mgr.say(L(`Chapa ${st.i + 1} sem toque há ${ago} s: cartão fora!`, `Griddle ${st.i + 1} no tap for ${ago} s: card off!`), 2.2);
         w.narrate(
           'sweep',
-          L(`A gerente viu que o cartão da Chapa ${st.i + 1} não recebe toque há ${ago} s, tirou do quadro e passou ${moved} pedido(s) parado(s) para as chapas com gente.`, `The manager saw the Griddle ${st.i + 1} card hadn’t been tapped for ${ago} s, took it off the board and passed ${moved} stuck order(s) to staffed griddles.`),
+          L(`A gerente viu que o cartão da Chapa ${st.i + 1} não recebe toque há ${ago} s, tirou do quadro e passou ${qty(moved, 'pedido parado', 'pedidos parados')} para as chapas com gente.`, `The manager saw the Griddle ${st.i + 1} card hadn’t been tapped for ${ago} s, took it off the board and passed ${qty(moved, 'stuck order', 'stuck orders')} to staffed griddles.`),
           L('Health check: sem heartbeat dentro do prazo, o registry remove a instância (deregistro). O roteador deixa de enviá-la tráfego e os pedidos pendentes são redistribuídos.', 'Health check: with no heartbeat within the deadline, the registry removes the instance (deregistration). The router stops sending it traffic and pending requests are redistributed.'),
           'good',
           3,
@@ -1773,7 +1773,7 @@ export const ajudantesDePassagem: ScenarioDef = {
           }
           w.narrate(
             'fryer-back',
-            L(`A Lu consertou a fritadeira. ${fs.inQ.length ? `Havia ${fs.inQ.length} prato(s) esperando na bandeja dela.` : 'Nenhum prato ficou esquecido na bandeja dela.'}`, `Lu fixed the fryer. ${fs.inQ.length ? `${fs.inQ.length} plate(s) were waiting on her tray.` : 'No plate was left forgotten on her tray.'}`),
+            L(`A Lu consertou a fritadeira. ${fs.inQ.length ? `${fs.inQ.length === 1 ? 'Havia 1 prato esperando' : `Havia ${fs.inQ.length} pratos esperando`} na bandeja dela.` : 'Nenhum prato ficou esquecido na bandeja dela.'}`, `Lu fixed the fryer. ${fs.inQ.length ? `${fs.inQ.length === 1 ? '1 plate was' : `${fs.inQ.length} plates were`} waiting on her tray.` : 'No plate was left forgotten on her tray.'}`),
             L('O serviço voltou; o que ficou na fila dele sem timeout esperou o tempo todo da falha.', 'The service is back; whatever sat in its queue with no timeout waited out the whole outage.'),
             'info',
             3,
@@ -2142,7 +2142,7 @@ export const entregaLacrada: ScenarioDef = {
         clerk.now(wait(0.6, 'work'), run(() => clerk.say(L('Combinação do dia: abriu!', 'Day’s combination: open!'), 1.2)));
         w.narrate(
           'reuse',
-          L(`Mais ${got.k} sacola(s) no malote com a mesma combinação de hoje. Nada de novo aperto de mão: já são ${perKey} sacolas com um só cadeado.`, `${got.k} more bag(s) in the pouch with today’s same combination. No new handshake: that’s ${perKey} bags on a single padlock.`),
+          L(`${got.k === 1 ? 'Mais uma sacola' : `Mais ${got.k} sacolas`} no malote com a mesma combinação de hoje. Nada de novo aperto de mão: já são ${perKey} sacolas com um só cadeado.`, `${qty(got.k, 'more bag', 'more bags')} in the pouch with today’s same combination. No new handshake: that’s ${perKey} bags on a single padlock.`),
           L('A chave de sessão é reaproveitada por toda a conexão: o custo do handshake (assimétrico, caro) é pago uma vez e o resto usa criptografia simétrica barata.', 'The session key is reused for the whole connection: the costly asymmetric handshake is paid once and everything else uses cheap symmetric encryption.'),
           'good',
           22,
@@ -2402,7 +2402,7 @@ export const entregaLacrada: ScenarioDef = {
           clerk.say(L('Cadê o nosso pedido? Já era para ter chegado!', 'Where’s our order? It should be here by now!'), 2);
           w.narrate(
             'stolen',
-            L(`O escritório telefonou reclamando: ${c.k} sacola(s) nunca chegaram. O entregador jura que entregou para "o pessoal do alvará".`, `The office phoned to complain: ${c.k} bag(s) never arrived. The courier swears he handed them to "the licence people".`),
+            L(`O escritório telefonou reclamando: ${qty(c.k, 'sacola nunca chegou', 'sacolas nunca chegaram')}. O entregador jura que entregou para "o pessoal do alvará".`, `The office phoned to complain: ${qty(c.k, 'bag never arrived', 'bags never arrived')}. The courier swears he handed them to "the licence people".`),
             L('Sem autenticação do servidor, o cliente nem percebe que falou com o atacante: o erro só aparece depois, no destino real.', 'Without server authentication, the client doesn’t even notice it talked to the attacker: the error only shows up later, at the real destination.'),
             'bad',
             6,

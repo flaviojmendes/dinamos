@@ -1,5 +1,5 @@
 import type { Prop, ScenarioDef, Ticket } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import type { Shop } from '../engine/kit';
 import { COLORS, counterRow, customerLook, patience, Seating, shop, staff } from '../engine/kit';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
@@ -509,8 +509,8 @@ export const esteira: ScenarioDef = {
           w.narrate(
             'late-basket',
             L(
-              `Comanda das ${hhmm(job.at)}: a bandeja dessa hora já fechou e foi para a lousa. Vai para a cesta de atrasados e é anotada à parte (${lateBasket} lanches lá).`,
-              `A ${hhmm(job.at)} ticket: that tray has already closed and been posted. It goes into the late basket and is noted separately (${lateBasket} burgers there).`,
+              `Comanda das ${hhmm(job.at)}: a bandeja dessa hora já fechou e foi para a lousa. Vai para a cesta de atrasados e é anotada à parte (${qty(lateBasket, 'lanche', 'lanches')} lá).`,
+              `A ${hhmm(job.at)} ticket: that tray has already closed and been posted. It goes into the late basket and is noted separately (${qty(lateBasket, 'burger', 'burgers')} there).`,
             ),
             L(
               'Evento além do watermark + atraso permitido: em vez de reabrir um resultado já emitido, vai para um side output (late data) para correção posterior.',

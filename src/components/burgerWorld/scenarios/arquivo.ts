@@ -1,5 +1,5 @@
 import type { Prop, Runtime, ScenarioDef, Ticket, Vec } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import type { Shop } from '../engine/kit';
 import { COLORS, counterRow, patience, Seating, shop, staff } from '../engine/kit';
 import type { Actor, World } from '../engine/world';
@@ -361,7 +361,7 @@ function buildCaixas(w: World): Runtime {
           ),
           L(
             `GET cozinha/${def.key}: o índice de metadados resolve bucket + chave para a versão mais recente e o local físico do objeto. Ninguém varre o depósito.`,
-            `GET cozinha/${def.key}: the metadata index resolves bucket + key to the latest version and the object's physical location. Nobody scans the warehouse.`,
+            `GET kitchen/${def.name.en.replace(/ /g, '-')}: the metadata index resolves bucket + key to the latest version and the object's physical location. Nobody scans the warehouse.`,
           ),
           'info',
           18,
@@ -514,7 +514,7 @@ function buildCaixas(w: World): Runtime {
       if (manual)
         w.narrate(
           'nothing',
-          L(`Só há ${list.length} caixa(s) de molho guardada(s): nada antigo para jogar fora.`, `Only ${list.length} sauce box(es) on the racks: nothing old to throw out.`),
+          L(`Só há ${qty(list.length, 'caixa de molho guardada', 'caixas de molho guardadas')}: nada antigo para jogar fora.`, `Only ${qty(list.length, 'sauce box', 'sauce boxes')} on the racks: nothing old to throw out.`),
           L('A regra de ciclo de vida não encontrou versões não-correntes para expirar.', 'The lifecycle rule found no noncurrent versions to expire.'),
           'info',
           4,
@@ -1295,7 +1295,7 @@ function buildVolumes(w: World): Runtime {
       if (deskLine.length > 0 && !deskAgent() && libAway)
         w.narrate(
           'stuck',
-          L(`${deskLine.length} cozinheiro(s) parados na mesa vazia, com a comanda na mão. Os livros estão a poucos passos, mas ninguém sabe a sala.`, `${deskLine.length} cook(s) stuck at the empty desk, ticket in hand. The books are a few steps away, but nobody knows the room.`),
+          L(`${qty(deskLine.length, 'cozinheiro parado', 'cozinheiros parados')} na mesa vazia, com a comanda na mão. Os livros estão a poucos passos, mas ninguém sabe a sala.`, `${qty(deskLine.length, 'cook', 'cooks')} stuck at the empty desk, ticket in hand. The books are a few steps away, but nobody knows the room.`),
           L('Sem namenode, nenhum cliente consegue abrir arquivos, mesmo com todos os datanodes saudáveis.', 'Without a namenode no client can open files, even with every datanode healthy.'),
           'bad',
           10,

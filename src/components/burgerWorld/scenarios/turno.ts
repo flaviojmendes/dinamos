@@ -1,5 +1,5 @@
 import type { Prop, ScenarioDef, Ticket, Vec } from '../engine/types';
-import { L, P } from '../engine/types';
+import { L, P, qty } from '../engine/types';
 import { COLORS, counterRow, patience, shop, staff } from '../engine/kit';
 import type { Shop } from '../engine/kit';
 import { Actor, go, Line, run, until, wait } from '../engine/world';
@@ -377,8 +377,8 @@ export const planoDeEquipe: ScenarioDef = {
             w.narrate(
               'liveness',
               L(
-                `Na ronda, a gerente viu que o chapeiro da Chapa ${frozen.i + 1} não se mexe há ${Math.round(w.t - frozenAt)} s: mandou ele descansar e devolveu ${n} comanda(s) para o trilho.`,
-                `On her round the manager saw the Griddle ${frozen.i + 1} cook hasn’t moved for ${Math.round(w.t - frozenAt)} s: she sent him to rest and put ${n} ticket(s) back on the rail.`,
+                `Na ronda, a gerente viu que o chapeiro da Chapa ${frozen.i + 1} não se mexe há ${Math.round(w.t - frozenAt)} s: mandou ele descansar e devolveu ${qty(n, 'comanda', 'comandas')} para o trilho.`,
+                `On her round the manager saw the Griddle ${frozen.i + 1} cook hasn’t moved for ${Math.round(w.t - frozenAt)} s: she sent him to rest and put ${qty(n, 'ticket', 'tickets')} back on the rail.`,
               ),
               L(
                 'Liveness probe falhou: o processo existe mas não responde. O kubelet mata o container e o controlador recria um pod para voltar a replicas: N. A demora é o período da sonda × limite de falhas.',
@@ -409,8 +409,8 @@ export const planoDeEquipe: ScenarioDef = {
               w.narrate(
                 'reconcile-add',
                 L(
-                  `A gerente contou ${active.length} chapeiro(s) trabalhando e a prancheta diz ${plan.n}: chamou um da copa para a Chapa ${target.i + 1}.`,
-                  `The manager counted ${active.length} cook(s) working and the clipboard says ${plan.n}: she called one from the break room to Griddle ${target.i + 1}.`,
+                  `A gerente contou ${qty(active.length, 'chapeiro trabalhando', 'chapeiros trabalhando')} e a prancheta diz ${plan.n}: chamou um da copa para a Chapa ${target.i + 1}.`,
+                  `The manager counted ${qty(active.length, 'cook working', 'cooks working')} and the clipboard says ${plan.n}: she called one from the break room to Griddle ${target.i + 1}.`,
                 ),
                 L(
                   'Loop de reconciliação: observar o estado atual, comparar com o desejado e agir para reduzir a diferença, de novo e de novo. Ninguém dá a ordem "crie um pod"; declara-se "quero 3".',
@@ -608,20 +608,23 @@ export const planoDeEquipe: ScenarioDef = {
         until(() => (rail.tickets as Ticket[]).length > 0 && pickStation() !== null),
         run(() => {
           const st = pickStation();
-          const tk = (rail.tickets as Ticket[]).shift();
-          if (!st || !tk) {
-            if (tk) (rail.tickets as Ticket[]).unshift(tk);
+          const rt = rail.tickets as Ticket[];
+          if (!st || !rt.length) {
             expLoop();
             return;
           }
-          exp.hold('ticket', tk.color, String((tk.n ?? 0) % 100));
+          // Fill the griddle up to two orders in one walk, like an expediter calling "two on three!".
+          const room = 2 - (st.queue.length + (st.cooking ? 1 : 0));
+          const tks = rt.splice(0, Math.max(1, room));
+          const tk = tks[0];
+          exp.hold('ticket', tk.color, tks.length > 1 ? `×${tks.length}` : String((tk.n ?? 0) % 100));
           exp.now(
             go(laneAt(st)),
             wait(0.3, 'hand'),
             run(() => {
               exp.drop();
               if (st.cook && st.arrived && !st.draining) {
-                st.queue.push(tk.n ?? 0);
+                for (const t of tks) st.queue.push(t.n ?? 0);
                 if (st.cook.data.frozen) {
                   w.narrate(
                     'frozen-fed',
@@ -637,7 +640,7 @@ export const planoDeEquipe: ScenarioDef = {
                     12,
                   );
                 }
-              } else (rail.tickets as Ticket[]).unshift(tk);
+              } else (rail.tickets as Ticket[]).unshift(...tks);
             }),
             run(expLoop),
           );
@@ -1036,8 +1039,8 @@ export const cardapioSecreto: ScenarioDef = {
       id: 'cartao-fidelidade',
       label: L('Primeiro quem tem cartão', 'Loyalty card first'),
       kitchen: L(
-        'O caixa só oferece o Smash Trufado a quem mostra o cartão fidelidade. Com elogios suficientes, a gerente vira a chave de "mesas com toalha" (metade do salão) e depois a de "todos".',
-        'The cashier only offers the Truffle Smash to customers showing a loyalty card. With enough compliments, the manager flips the "tables with cloth" switch (half the room) and then "everyone".',
+        'O caixa só oferece o Smash Trufado a quem mostra o cartão fidelidade. Com elogios suficientes, a gerente libera a oferta para a seção das mesas 1 a 3 (as de toalha, metade do salão) e depois para "todos".',
+        'The cashier only offers the Truffle Smash to customers showing a loyalty card. With enough compliments, the manager opens the offer to the tables 1–3 section (the ones with tablecloths, half the room) and then to "everyone".',
       ),
       system: L(
         'Rollout progressivo com segmentação: a flag é avaliada por usuário (atributo "cartão", depois 50% por grupo, depois 100%). Cada passo só avança se as métricas do passo anterior estiverem saudáveis; um bug atinge só o segmento ligado.',
@@ -1097,7 +1100,7 @@ export const cardapioSecreto: ScenarioDef = {
     w.add({ kind: 'sign', x: 10.3, y: 1, z: 1.95, len: 3.3, size: 7, hang: false, text: L('Quadro de Novidades · Smash Trufado', 'Novelties Board · Truffle Smash'), hidden: bigBang });
     const TOGGLE_ON = '#3f8a4a';
     const TOGGLE_OFF = '#5a5e66';
-    const toggles = [L('Cartão', 'Card'), L('Toalha', 'Cloth'), L('Todos', 'Everyone')].map((text, k) =>
+    const toggles = [L('Cartão', 'Card'), L('Mesas 1–3', 'Tables 1–3'), L('Todos', 'Everyone')].map((text, k) =>
       w.add<Prop>({ kind: 'sign', x: 10.35 + k * 1.1, y: 1, z: 1.5, len: 1.0, h: 0.32, size: 7, hang: false, color: TOGGLE_OFF, text, hidden: bigBang }),
     );
     const panel = w.add<Prop>({ kind: 'pegboard', x: 10.35, y: 1, z: 1.05, len: 3.2, h: 0.38, cols: 3, pins: [false, false, false], pinColor: COLORS.lettuce, hi: [], hidden: bigBang });
@@ -1150,7 +1153,7 @@ export const cardapioSecreto: ScenarioDef = {
         : stage === 0
           ? L('Só cartão', 'Card only')
           : stage === 1
-            ? L('Cartão + toalha', 'Card + cloth')
+            ? L('Cartão + mesas 1–3', 'Card + tables 1–3')
             : L('Todos', 'Everyone');
 
     const showBoard = () => {
@@ -1249,8 +1252,8 @@ export const cardapioSecreto: ScenarioDef = {
         w.narrate(
           'bad-all',
           L(
-            `${bad} cliente(s) já reclamaram do molho. Como o Smash está no cardápio da parede, todo mundo continua pedindo enquanto a cozinha não refaz.`,
-            `${bad} customer(s) already complained about the sauce. Since the Smash is on the wall menu, everyone keeps ordering it until the kitchen remakes it.`,
+            `${qty(bad, 'cliente já reclamou', 'clientes já reclamaram')} do molho. Como o Smash está no cardápio da parede, todo mundo continua pedindo enquanto a cozinha não refaz.`,
+            `${qty(bad, 'customer has', 'customers have')} already complained about the sauce. Since the Smash is on the wall menu, everyone keeps ordering it until the kitchen remakes it.`,
           ),
           L('Raio de impacto de 100%: a funcionalidade com bug foi liberada para todos de uma vez, sem como desligar sem novo deploy.', '100% blast radius: the buggy feature was released to everyone at once, with no way to turn it off without a new deploy.'),
           'bad',
@@ -1503,8 +1506,8 @@ export const cardapioSecreto: ScenarioDef = {
             w.narrate(
               'kill',
               L(
-                `A gerente abaixou a chave do Smash Trufado: no mesmo instante o caixa parou de oferecer${moved ? ` e ${moved} comanda(s) pendente(s) viraram X-Burger` : ''}. Ninguém mexeu na cozinha.`,
-                `The manager flipped the Truffle Smash switch down: the cashier stopped offering it instantly${moved ? ` and ${moved} pending ticket(s) became X-Burgers` : ''}. Nobody touched the kitchen.`,
+                `A gerente abaixou a chave do Smash Trufado: no mesmo instante o caixa parou de oferecer${moved ? ` e ${qty(moved, 'comanda pendente virou', 'comandas pendentes viraram')} X-Burger` : ''}. Ninguém mexeu na cozinha.`,
+                `The manager flipped the Truffle Smash switch down: the cashier stopped offering it instantly${moved ? ` and ${moved === 1 ? '1 pending ticket became an X-Burger' : `${moved} pending tickets became X-Burgers`}` : ''}. Nobody touched the kitchen.`,
               ),
               L('Kill switch: desligar a flag em tempo de execução tira a funcionalidade do ar em segundos, sem deploy, sem rollback, sem tocar no código implantado.', 'Kill switch: turning the flag off at runtime takes the feature down in seconds, with no deploy, no rollback and no change to the deployed code.'),
               'good',
@@ -1547,7 +1550,7 @@ export const cardapioSecreto: ScenarioDef = {
               } else if (stage === 1 && !c.data.card) {
                 w.narrate(
                   'offer-half',
-                  L('Sem cartão, mas com mesa de toalha: este cliente também recebeu a oferta do Smash.', 'No card, but seated at a cloth table: this customer got the Smash offer too.'),
+                  L('Sem cartão, mas sentado na seção das mesas 1 a 3: este cliente também recebeu a oferta do Smash.', 'No card, but seated in the tables 1–3 section: this customer got the Smash offer too.'),
                   L('Rollout de 50%: a flag cobre uma fração estável dos usuários (por grupo/hash do usuário), sempre os mesmos.', '50% rollout: the flag covers a stable fraction of users (by group/user hash), always the same ones.'),
                   'info',
                   16,
@@ -1606,7 +1609,7 @@ export const cardapioSecreto: ScenarioDef = {
             w.narrate(
               `rollout-${next}`,
               next === 1
-                ? L('Três elogios seguidos de clientes de cartão: a gerente levantou a chave "mesas com toalha". Agora metade do salão recebe a oferta.', 'Three compliments in a row from card holders: the manager flipped up "tables with cloth". Now half the room gets the offer.')
+                ? L('Três elogios seguidos de clientes de cartão: a gerente levantou a chave "mesas 1–3". Agora metade do salão recebe a oferta.', 'Three compliments in a row from card holders: the manager flipped up "tables 1–3". Now half the room gets the offer.')
                 : L('Metade do salão aprovou: a gerente levantou a última chave, "todos". O Smash Trufado agora é oferecido a qualquer cliente.', 'Half the room approved: the manager flipped up the last switch, "everyone". The Truffle Smash is now offered to every customer.'),
               next === 1
                 ? L('Rollout progressivo: com o primeiro segmento saudável, a porcentagem sobe (ex.: 5% → 50%).', 'Progressive rollout: with the first segment healthy, the percentage goes up (e.g. 5% → 50%).')
@@ -1773,7 +1776,12 @@ export const cozinhaReserva: ScenarioDef = {
     let copyNo = mode === 'copia-noturna' ? 102 : 0;
     let copyAt = mode === 'copia-noturna' ? L('ontem 22h', 'yesterday 10 pm') : L('—', '—');
     let copyMin = -60;
+    // The copy that existed when the pipe burst: the only one that can explain a lost order.
+    let floodCopyNo = copyNo;
+    let floodCopyAt = copyAt;
     const delivered = new Set<number>();
+    // Where each order was written down, so its customer comes back to that branch.
+    const encAt = new Map<number, Branch>();
     const returns: { at: number; n: number }[] = [
       { at: 9, n: 101 },
       { at: 15, n: 103 },
@@ -1827,7 +1835,6 @@ export const cozinhaReserva: ScenarioDef = {
       if (b.line.length >= 9) {
         c.think('😩', 2);
         turned++;
-        if (c.data.kind === 'pickup') lost++;
         leaveTown(c, null);
         return;
       }
@@ -1879,6 +1886,7 @@ export const cozinhaReserva: ScenarioDef = {
     };
 
     const record = (b: Branch, n: number) => {
+      encAt.set(n, b);
       if (b === centro) centroEnc.add(n);
       else bairroCopy.add(n);
       if (mode === 'duas-ativas') phoneQ.push({ at: w.t + 1.2, to: other(b), n });
@@ -1893,12 +1901,13 @@ export const cozinhaReserva: ScenarioDef = {
     };
 
     const spawnReturn = (n: number) => {
-      const c = s.customer({ side: 'l' });
-      c.data.home = 'c';
+      const at = encAt.get(n) ?? centro;
+      const c = s.customer({ side: at === centro ? 'l' : 'r' });
+      c.data.home = at === centro ? 'c' : 'b';
       c.data.kind = 'pickup';
       c.data.enc = n;
       c.hold('ticket', COLORS.orange, `#${n}`);
-      goTo(c, centro);
+      goTo(c, at);
     };
 
     const serveTick = (b: Branch, dt: number) => {
@@ -1943,8 +1952,8 @@ export const cozinhaReserva: ScenarioDef = {
                 'rpo-miss',
                 mode === 'copia-noturna'
                   ? L(
-                      `A encomenda #${n} foi anotada depois da última viagem do mensageiro (cópia até a #${copyNo}, ${copyAt.pt}). Ela não existe no caderno do Bairro.`,
-                      `Order #${n} was written after the runner’s last trip (copy up to #${copyNo}, ${copyAt.en}). It doesn’t exist in the Neighbourhood book.`,
+                      `A encomenda #${n} foi anotada depois da última viagem do mensageiro antes do cano estourar (cópia até a #${floodCopyNo}, ${floodCopyAt.pt}). Ela não existe no caderno do Bairro.`,
+                      `Order #${n} was written after the runner’s last trip before the pipe burst (copy up to #${floodCopyNo}, ${floodCopyAt.en}). It doesn’t exist in the Neighbourhood book.`,
                     )
                   : L(`A encomenda #${n} sumiu: o caderno que tinha esse pedido não existe mais.`, `Order #${n} vanished: the book that held it no longer exists.`),
                 L('RPO na prática: tudo o que foi escrito depois do último backup se perde no failover. Backups mais frequentes (ou replicação contínua) reduzem o RPO.', 'RPO in practice: everything written after the last backup is lost on failover. More frequent backups (or continuous replication) shrink the RPO.'),
@@ -1990,7 +1999,6 @@ export const cozinhaReserva: ScenarioDef = {
         if (patience(w, c, 26, dt) && c.data.waited > 40) {
           b.line.leave(c);
           turned++;
-          if (c.data.kind === 'pickup') lost++;
           leaveTown(c, b);
         }
       }
@@ -2056,7 +2064,11 @@ export const cozinhaReserva: ScenarioDef = {
       centro.fryer.cold = true;
       centro.tray.hidden = true;
       centro.reg.busy = false;
-      const lostBook = [...centroEnc].filter((n) => !delivered.has(n)).length;
+      floodCopyNo = copyNo;
+      floodCopyAt = copyAt;
+      // Customers still waiting for their food have not collected it yet.
+      for (const c of centro.foodQ) if (c.data.kind === 'pickup') delivered.delete(c.data.enc as number);
+      const lostBook = [...centroEnc].filter((n) => !delivered.has(n) && !bairroCopy.has(n)).length;
       centroEnc.clear();
       if (mode !== 'sem-copia') arrow.hidden = false;
       const victims = [...centro.line.members, ...centro.foodQ];
@@ -2097,8 +2109,8 @@ export const cozinhaReserva: ScenarioDef = {
       w.narrate(
         'flood',
         L(
-          `Estourou um cano na Filial Centro! Água no chão, luz apagada e o caderno de pedidos ensopado: ${lostBook} encomenda(s) de hoje estavam só nele.`,
-          `A pipe burst at the Downtown branch! Water on the floor, lights out and the order book soaked: ${lostBook} order(s) from today were only in it.`,
+          `Estourou um cano na Filial Centro! Água no chão, luz apagada e o caderno de pedidos ensopado: ${lostBook === 0 ? 'por sorte, toda encomenda dele também está anotada no Bairro' : lostBook === 1 ? '1 encomenda de hoje estava só nele' : `${lostBook} encomendas de hoje estavam só nele`}.`,
+          `A pipe burst at the Downtown branch! Water on the floor, lights out and the order book soaked: ${lostBook === 0 ? 'luckily, every order in it is also written down at the Neighbourhood branch' : lostBook === 1 ? '1 order from today was only in it' : `${lostBook} orders from today were only in it`}.`,
         ),
         L('Desastre regional: uma região inteira (datacenter, zona) cai de uma vez, com seus discos. Só sobrevive o que estava copiado em outro lugar.', 'Regional disaster: a whole region (datacenter, zone) goes down at once, disks included. Only what was copied elsewhere survives.'),
         'bad',
@@ -2348,7 +2360,6 @@ export const cozinhaReserva: ScenarioDef = {
             a.data.outside = false;
             a.mood = 'angry';
             turned++;
-            if (a.data.kind === 'pickup') lost++;
             leaveTown(a, null);
           }
         }

@@ -74,9 +74,14 @@ module.exports = {
           '0%, 49%': { opacity: '1' },
           '50%, 100%': { opacity: '0' },
         },
+        'caption-in': {
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         'caret-blink': 'caret-blink 1s steps(1) infinite',
+        'caption-in': 'caption-in 200ms ease-out',
       },
     },
   },

@@ -342,7 +342,7 @@ export class World {
     if (this.log.length > 40) this.log.splice(0, this.log.length - 40);
   }
 
-  stat(key: string, label: L, value: number | string, tone?: Tone) {
+  stat(key: string, label: L, value: number | string | L, tone?: Tone) {
     this.stats.set(key, { label, value, tone });
   }
 
